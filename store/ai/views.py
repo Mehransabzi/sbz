@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from store.accounts.decorators import approved_customer_required
-from store.accounts.permissions import can_view_prices
+from store.accounts.permissions import can_view_prices, can_order, prices_hidden
 from store.controlpanel.models import SiteConfiguration
 from .models import ChatConversation, ChatMessage
 from .usage import image_usage, reserve_image_upload
@@ -57,14 +57,14 @@ class CustomerChatView(APIView):
     parser_classes = [JSONParser, FormParser, MultiPartParser]
 
     def get(self, request):
-        if not can_view_prices(request.user):
+        if not can_order(request.user):
             return Response({"error": "حساب شما تأیید نشده است."}, status=403)
         response = Response({"image_usage": image_usage(request.user)})
         response["Cache-Control"] = "private, no-store"
         return response
 
     def post(self, request):
-        if not can_view_prices(request.user):
+        if not can_order(request.user):
             return Response({"error": "استفاده از ربات فقط برای حساب‌های تأییدشده فعال است."}, status=403)
         if request.data.get("action") == "product_search":
             query = str(request.data.get("query", "")).strip()[:255]
@@ -76,7 +76,7 @@ class CustomerChatView(APIView):
                 return Response({"error": "تعداد جست‌وجوها زیاد است؛ کمی بعد دوباره تلاش کنید."}, status=429)
             cache.set(lookup_key, lookup_count + 1, 60)
             matches = find_products(query, limit=8)
-            return Response({"products": [{"id": p.pk, "code": p.chortke_code, "name": p.name, "unit": p.unit or "عدد", "price": int(p.sale_price), "image": p.display_image_url} for p in matches]})
+            return Response({"products": [{"id": p.pk, "code": p.chortke_code, "name": p.name, "unit": p.unit or "عدد", "price": int(p.sale_price) if can_view_prices(request.user) else None, "image": p.display_image_url} for p in matches]})
 
         message = request.data.get("message", "")
         image = request.FILES.get("image")
@@ -118,7 +118,7 @@ class CustomerChatView(APIView):
             proposals = []
             for recognized_item in recognized:
                 matches = find_products(recognized_item["name"], limit=4)
-                choices = [{"id": p.pk, "code": p.chortke_code, "name": p.name, "unit": p.unit or "عدد", "price": int(p.sale_price), "image": p.display_image_url} for p in matches]
+                choices = [{"id": p.pk, "code": p.chortke_code, "name": p.name, "unit": p.unit or "عدد", "price": int(p.sale_price) if can_view_prices(request.user) else None, "image": p.display_image_url} for p in matches]
                 proposals.append({"recognized_name": recognized_item["name"], "quantity": recognized_item["quantity"], "matches": choices})
             conversation.messages.create(role="user", content="تصویر فاکتور/فهرست خرید ارسال شد.")
             reply = "تصویر بررسی شد. اقلام پیشنهادی را بررسی و اصلاح کنید؛ چیزی تا تأیید شما به سبد خرید اضافه نمی‌شود." if proposals else "متن تصویر خوانده شد، اما قلمی با نام قابل تطبیق پیدا نشد. می‌توانید نام کالا را در کاتالوگ جست‌وجو کنید."
@@ -136,7 +136,10 @@ class CustomerChatView(APIView):
             conversation.title = text[:160]
             conversation.save(update_fields=["title", "updated_at"])
         try:
-            answer, cached = ask_gapgpt(config=SiteConfiguration.current(), messages=messages, user=request.user)
+            if prices_hidden():
+                answer, cached = local_customer_reply(request.user, text, find_products(text)), False
+            else:
+                answer, cached = ask_gapgpt(config=SiteConfiguration.current(), messages=messages, user=request.user)
             maintenance = False
         except Exception:
             logger.exception("Customer GapGPT request failed")
@@ -153,7 +156,7 @@ class NewCustomerConversationView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        if not can_view_prices(request.user):
+        if not can_order(request.user):
             return Response({"error": "استفاده از ربات فقط برای حساب‌های تأییدشده فعال است."}, status=403)
         conversation = ChatConversation.objects.create(user=request.user)
         request.session["active_ai_conversation"] = conversation.pk

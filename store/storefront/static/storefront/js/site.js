@@ -5,6 +5,7 @@
   const mobileNavigation=window.matchMedia('(max-width:760px)');
   function placeNavigation(){if(!navigation||!mobileHost||!headerActions)return;if(mobileNavigation.matches){mobileHost.append(navigation);}else{headerActions.before(navigation);}}
   placeNavigation();mobileNavigation.addEventListener('change',placeNavigation);
+  let pricesHidden = document.body.dataset.pricesHidden === 'true';
   const CART_KEY = 'sabzi-store-cart-v1';
   const digits = new Intl.NumberFormat('fa-IR');
   const priceFormat = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0, useGrouping: true });
@@ -31,13 +32,16 @@
         if (!row || typeof row.code !== 'string') return [];
         const quantity = Math.floor(Number(row.quantity) || 0);
         if (quantity <= 0) return [];
-        return [{ ...row, quantity: Math.min(999, quantity), price: Math.max(0, Number(row.price) || 0) }];
+        return [{ ...row, quantity: Math.min(999, quantity), price: pricesHidden || row.price == null ? null : Math.max(0, Number(row.price) || 0) }];
       }) : [];
     } catch {
       return [];
     }
   };
   let cart = document.querySelector('[data-order-confirmed]') ? [] : safeReadCart();
+  if (pricesHidden && cart.length) {
+    try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch { /* storage may be disabled */ }
+  }
   if (document.querySelector('[data-order-confirmed]')) {
     try { localStorage.removeItem(CART_KEY); } catch { /* storage may be disabled */ }
   }
@@ -46,7 +50,7 @@
     try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch { /* storage may be disabled */ }
     renderCart();
   };
-  const money = (value) => `${priceFormat.format(Number(value) || 0)} ریال`;
+  const money = (value) => pricesHidden || value == null ? 'تماس بگیرید' : `${priceFormat.format(Number(value) || 0)} ریال`;
   const safeImage = (value) => {
     try {
       const url = new URL(String(value || ''), window.location.origin);
@@ -56,7 +60,7 @@
   let cartRefreshing = Boolean(document.querySelector('.checkout-cart-items') && cart.length);
   function renderCart() {
     const count = cart.reduce((sum, row) => sum + row.quantity, 0);
-    const total = cart.reduce((sum, row) => sum + row.price * row.quantity, 0);
+    const total = cart.some(row => row.price == null) ? null : cart.reduce((sum, row) => sum + row.price * row.quantity, 0);
     document.querySelectorAll('.cart-count').forEach((node) => { node.textContent = digits.format(count); });
     const floating = document.querySelector('.floating-cart');
     if (floating) {
@@ -110,7 +114,7 @@
         const plus = document.createElement('button'); plus.type = 'button'; plus.textContent = '+'; plus.disabled = row.quantity >= 999 || row.available === false; plus.setAttribute('aria-label', 'افزودن تعداد ' + row.name); plus.addEventListener('click', () => changeQuantity(index, 1));
         stepper.append(minus, quantity, plus);
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'cart-remove'; remove.textContent = 'حذف کالا'; remove.setAttribute('aria-label', 'حذف ' + row.name); remove.addEventListener('click', () => { cart.splice(index, 1); saveCart(); });
-        const subtotal = document.createElement('div'); subtotal.className = 'cart-line-total'; const label = document.createElement('small'); label.textContent = 'مبلغ این ردیف'; const amount = document.createElement('strong'); amount.textContent = money(row.price * row.quantity); subtotal.append(label, amount);
+        const subtotal = document.createElement('div'); subtotal.className = 'cart-line-total'; const label = document.createElement('small'); label.textContent = 'مبلغ این ردیف'; const amount = document.createElement('strong'); amount.textContent = money(row.price == null ? null : row.price * row.quantity); subtotal.append(label, amount);
         tools.append(stepper, remove); line.append(photo, info, tools, subtotal); list.append(line);
       });
     }
@@ -119,7 +123,7 @@
   }
 
   async function refreshCartProducts() {
-    if (!document.querySelector('.checkout-cart-items')) return;
+    if (document.body.dataset.canOrder !== 'true') return;
     const status = document.querySelector('.cart-refresh-state');
     if (!cart.length) { cartRefreshing = false; if (status) status.hidden = true; renderCart(); return; }
     try {
@@ -131,11 +135,12 @@
         if (!response.ok) throw new Error('Cart refresh failed');
         const data = await response.json();
         if (!Array.isArray(data.products)) throw new Error('Invalid product data');
+        pricesHidden = Boolean(data.prices_hidden);
         data.products.forEach(row => products.set(row.code, row));
       }
       cart = cart.map(row => {
         const product = products.get(row.code);
-        return product ? { ...row, name: product.name, image: product.image, price: Number(product.price) || 0, unit: product.unit, available: true } : { ...row, image: '', available: false };
+        return product ? { ...row, name: product.name, image: product.image, price: pricesHidden ? null : Number(product.price) || 0, unit: product.unit, available: true } : { ...row, image: '', available: false };
       });
       if (status) { status.textContent = 'قیمت‌ها و تصاویر کالاها بروزرسانی شدند.'; status.classList.add('is-ready'); }
     } catch {
@@ -160,7 +165,7 @@
       const existing = cart.find((row) => row.code === code);
       if (Number(step.dataset.delta) < 0) { if (existing) changeQuantity(cart.indexOf(existing), -1); }
       else if (existing) { existing.quantity = Math.min(999, existing.quantity + 1); saveCart(); }
-      else { cart.push({ code, name: step.dataset.name || code, price: Number(step.dataset.price) || 0, unit: step.dataset.unit || 'عدد', image: safeImage(step.dataset.image), quantity: 1 }); saveCart(); }
+      else { cart.push({ code, name: step.dataset.name || code, price: pricesHidden ? null : Number(step.dataset.price) || 0, unit: step.dataset.unit || 'عدد', image: safeImage(step.dataset.image), quantity: 1 }); saveCart(); }
       return;
     }
     const button = event.target.closest('.js-add-to-cart');
@@ -169,7 +174,7 @@
     if (!code) return;
     const existing = cart.find((row) => row.code === code);
     if (existing) existing.quantity = Math.min(999, existing.quantity + 1);
-    else cart.push({ code, name: button.dataset.name || code, price: Number(button.dataset.price) || 0, unit: button.dataset.unit || 'عدد', image: safeImage(button.dataset.image), quantity: 1 });
+    else cart.push({ code, name: button.dataset.name || code, price: pricesHidden ? null : Number(button.dataset.price) || 0, unit: button.dataset.unit || 'عدد', image: safeImage(button.dataset.image), quantity: 1 });
     saveCart();
   });
 

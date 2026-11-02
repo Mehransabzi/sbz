@@ -145,7 +145,7 @@ def orders(request):
 def order_invoice(request, order_id):
     order = get_object_or_404(Order.objects.prefetch_related("items"), pk=order_id)
     from store.accounts.views import _invoice_pdf_response
-    return _invoice_pdf_response(order, request)
+    return _invoice_pdf_response(order, request, internal=True)
 
 
 @staff_required

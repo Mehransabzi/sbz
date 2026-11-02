@@ -2,7 +2,7 @@
 {% load static cache %}
 {% block title %}لوازم یدکی سبزی | پخش عمده قطعات خودرو{% endblock %}
 {% block content %}
-{% cache 120 "home-landing" catalog_cache_version customer_access_tier %}<section class="landing-hero">
+{% cache 120 "home-landing" catalog_cache_version customer_access_tier prices_hidden can_order %}<section class="landing-hero">
   <div class="wrap landing-layout">
     <div class="landing-copy" data-reveal>
       <span class="eyebrow"><span class="status-dot"></span> فروش عمده قطعات خودرو · شوشتر</span>
@@ -11,7 +11,7 @@
       <p>به فروشگاه اینترنتی لوازم یدکی سبزی خوش آمدید. قطعات موردنیازتان را در کاتالوگ پیدا کنید؛ قیمت‌های همکاری پس از تأیید حساب شما نمایش داده می‌شوند.</p>
       <div class="hero-actions">
         <a class="button button-primary button-large" href="{% url 'storefront:catalog' %}"><span aria-hidden="true">▦</span> ورود به کاتالوگ</a>
-        {% if not can_view_prices %}{% if user.is_authenticated %}<span class="approval-note"><span aria-hidden="true">◷</span> حساب شما در انتظار تأیید فروشگاه است</span>{% else %}<a class="button button-outline button-large" href="{% url 'accounts:register' %}"><span aria-hidden="true">✦</span> درخواست حساب عمده</a>{% endif %}{% endif %}
+        {% if not can_order %}{% if user.is_authenticated %}<span class="approval-note"><span aria-hidden="true">◷</span> حساب شما در انتظار تأیید فروشگاه است</span>{% else %}<a class="button button-outline button-large" href="{% url 'accounts:register' %}"><span aria-hidden="true">✦</span> درخواست حساب عمده</a>{% endif %}{% endif %}
       </div>
       <div class="hero-points"><span>تنوع قطعات خودرو</span><span>دسته‌بندی به‌روز</span><span>ارسال از شوشتر</span></div>
     </div>

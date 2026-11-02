@@ -41,7 +41,9 @@ class StorefrontProductSerializer(serializers.ModelSerializer):
 
     def get_price(self, obj):
         request = self.context.get("request")
-        return float(obj.sale_price) if request and can_view_prices(request.user) else None
+        if "show_prices" not in self.context:
+            self.context["show_prices"] = bool(request and can_view_prices(request.user))
+        return float(obj.sale_price) if self.context["show_prices"] else None
 
     def get_vehicleModelSummary(self, _obj):
         return "برای استعلام سازگاری تماس بگیرید"

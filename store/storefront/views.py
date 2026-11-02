@@ -220,5 +220,6 @@ def order_success(request, order_number):
 def page_not_found(request, exception=None):
     """Public 404 page: keep visitors inside the storefront instead of a dead end."""
     response = render(request, "storefront/404.html", status=404)
+    response["X-Robots-Tag"] = "noindex, follow"
     response["Cache-Control"] = "no-store"
     return response

@@ -13,6 +13,7 @@ STOREFRONT = [
     "storefront/css/customer.css",
     "../../support/static/support/support.css",
     "storefront/css/light.css",
+    "storefront/css/notfound.css",
     "storefront/css/announcements.css",
 ]
 CONTROL_PANEL = [

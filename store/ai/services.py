@@ -13,6 +13,7 @@ from django.contrib.auth import get_user_model
 from store.catalog.models import Product
 from store.controlpanel.models import SiteConfiguration
 from store.orders.models import Order
+from store.accounts.permissions import can_view_prices
 from .models import ChatConversation
 from .cache import AI_ADMIN_GENERATION_KEY, AI_CATALOG_GENERATION_KEY, AI_CUSTOMER_GENERATION_KEY, generation
 
@@ -52,14 +53,16 @@ def local_customer_reply(user, question, products):
         orders = Order.objects.filter(user=user).order_by("-created_at")[:3]
         if not orders:
             return "هنوز سفارشی در حساب شما ثبت نشده است."
-        return "سفارش‌های اخیر شما:\n" + "\n".join(f"{order.order_number} — {order.get_status_display()} — جمع {_money(order.total)} ریال" for order in orders)
+        return "سفارش‌های اخیر شما:\n" + "\n".join(f"{order.order_number} — {order.get_status_display()}" + (f" — جمع {_money(order.total)} ریال" if can_view_prices(user) else " — تماس بگیرید") for order in orders)
     if products:
-        approved = bool(profile and profile.is_approved) or user.is_staff
+        approved = can_view_prices(user)
         rows = []
         for product in products:
             row = f"• {product.name} (کد {product.chortke_code})"
             if approved:
                 row += f" — {_money(product.sale_price)} ریال"
+            if not approved:
+                row += " — تماس بگیرید"
             rows.append(row)
         return "این کالاها در کاتالوگ بیشترین شباهت را به جست‌وجوی شما دارند:\n" + "\n".join(rows)
     return "دستیار هوشمند فروشگاه در حال به‌روزرسانی است. فعلاً می‌توانید نام یا کد دقیق کالا را در کاتالوگ جست‌وجو کنید؛ برای اطلاعات سفارش و حساب هم از صفحه پروفایل کمک بگیرید."

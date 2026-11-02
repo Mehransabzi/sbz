@@ -2,6 +2,7 @@ from django.db import models
 
 
 class SiteConfiguration(models.Model):
+    hide_prices = models.BooleanField("نمایش تماس بگیرید به جای قیمت‌ها", default=False, help_text="قیمت‌ها برای همه پنهان می‌شوند؛ ثبت سفارش مشتریان تأییدشده فعال می‌ماند. با برداشتن تیک، قیمت‌ها دوباره نمایش داده می‌شوند.")
     intro_video = models.FileField(upload_to="site/videos/", blank=True)
     shop_name = models.CharField(max_length=160, default="لوازم یدکی سبزی", verbose_name="نام فروشگاه")
     contact_phone = models.CharField(max_length=40, blank=True, verbose_name="شماره تماس")

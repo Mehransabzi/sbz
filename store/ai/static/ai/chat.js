@@ -22,7 +22,7 @@
   const history = [];
   const digits = new Intl.NumberFormat('fa-IR');
   const plainDigits = new Intl.NumberFormat('fa-IR', {useGrouping: false});
-  const money = value => digits.format(Math.round(Number(value) || 0)) + ' ریال';
+  const money = value => document.body.dataset.pricesHidden === 'true' || value === null ? 'تماس بگیرید' : digits.format(Math.round(Number(value) || 0)) + ' ریال';
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let chatBusy = false;
   let imageBusy = false;
@@ -554,8 +554,8 @@
       selected.forEach(row => {
         const product = row.product;
         const existing = cart.find(item => item.code === product.code);
-        if (existing) { existing.quantity = Math.min(999, Math.max(1, Math.floor(Number(existing.quantity) || 0)) + row.quantity); existing.name = product.name; existing.price = Number(product.price) || 0; existing.unit = product.unit || 'عدد'; }
-        else cart.push({code: product.code, name: product.name, price: Number(product.price) || 0, unit: product.unit || 'عدد', quantity: row.quantity});
+        if (existing) { existing.quantity = Math.min(999, Math.max(1, Math.floor(Number(existing.quantity) || 0)) + row.quantity); existing.name = product.name; existing.price = product.price == null ? null : Number(product.price) || 0; existing.unit = product.unit || 'عدد'; }
+        else cart.push({code: product.code, name: product.name, price: product.price == null ? null : Number(product.price) || 0, unit: product.unit || 'عدد', quantity: row.quantity});
       });
       localStorage.setItem('sabzi-store-cart-v1', JSON.stringify(cart));
       confirmButton.disabled = true;

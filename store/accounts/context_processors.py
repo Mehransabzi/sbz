@@ -1,5 +1,7 @@
-from .permissions import can_view_prices
+from .permissions import can_order, prices_hidden
 
 
 def customer_access(request):
-    return {"can_view_prices": can_view_prices(request.user)}
+    hidden = prices_hidden()
+    approved = can_order(request.user)
+    return {"can_order": approved, "prices_hidden": hidden, "can_view_prices": approved and not hidden}

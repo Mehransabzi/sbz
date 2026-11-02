@@ -15,7 +15,7 @@ class SiteConfigurationForm(forms.ModelForm):
     chortke_api_key = forms.CharField(label="???? API ?????", required=False, strip=True, max_length=2000, widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "new-password"}))
     class Meta:
         model = SiteConfiguration
-        fields = ("shop_name", "contact_phone", "contact_mobile", "contact_address", "contact_email", "business_hours", "map_url", "intro_video", "ai_model")
+        fields = ("hide_prices", "shop_name", "contact_phone", "contact_mobile", "contact_address", "contact_email", "business_hours", "map_url", "intro_video", "ai_model")
         labels = {"ai_model": "شناسه مدل گپ‌جی‌پی‌تی", "intro_video": "ویدیوی معرفی فروشگاه"}
         widgets = {"intro_video": forms.ClearableFileInput(attrs={"accept": "video/mp4,video/webm,video/quicktime"})}
 

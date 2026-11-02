@@ -63,16 +63,18 @@ def profile_order(request, order_number):
     return render(request, "accounts/profile_order.html", {"order": order, "items": order.items.all()})
 
 
-def _invoice_pdf_response(order, request):
+def _invoice_pdf_response(order, request, *, internal=False):
     import base64
     from pathlib import Path
     from django.conf import settings
     from django.http import HttpResponse
     from django.template.loader import render_to_string
     from store.controlpanel.models import SiteConfiguration
+    from store.accounts.permissions import prices_hidden
     font = Path(settings.BASE_DIR) / "store/storefront/static/storefront/fonts/Vazirmatn-wght.woff2"
     html = render_to_string("accounts/invoice.html", {
         "order": order, "items": order.items.all(),
+        "prices_hidden": False if internal else prices_hidden(),
         "shop": SiteConfiguration.objects.first() or SiteConfiguration(),
         "font_data": base64.b64encode(font.read_bytes()).decode("ascii"),
     }, request=request)

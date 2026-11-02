@@ -2,26 +2,22 @@
 {% block title %}صفحه پیدا نشد | لوازم یدکی سبزی{% endblock %}
 {% block head %}<meta name="robots" content="noindex, follow">{% endblock %}
 {% block content %}
-<section class="wrap notfound-page" data-not-found>
-  <div class="notfound-card" data-reveal>
-    <span class="notfound-mark" aria-hidden="true">۴۰۴</span>
-    <span class="eyebrow">صفحه پیدا نشد</span>
-    <h1>این نشانی در فروشگاه موجود نیست</h1>
-    <p>ممکن است کالا حذف شده باشد، نشانی اشتباه وارد شده باشد یا لینک قدیمی تغییر کرده باشد. از مسیرهای زیر می‌توانید ادامه دهید.</p>
-    <div class="notfound-actions">
-      <a class="button button-primary button-large" href="{% url 'storefront:catalog' %}"><span aria-hidden="true">▦</span> رفتن به کاتالوگ</a>
-      <a class="button button-outline button-large" href="{% url 'storefront:home' %}">بازگشت به صفحه اصلی</a>
-    </div>
-    <form class="notfound-search" action="{% url 'storefront:catalog' %}" method="get" role="search">
-      <label class="sr-only" for="notfound-query">جست‌وجوی کالا در کاتالوگ</label>
-      <input id="notfound-query" type="search" name="q" placeholder="نام یا کد کالا را جست‌وجو کنید…" autocomplete="off">
-      <button class="button button-primary" type="submit">جست‌وجو</button>
+<section class="wrap notfound-page" data-not-found aria-labelledby="notfound-title">
+  <div class="notfound-card">
+    <div class="notfound-art" aria-hidden="true"><span class="notfound-road"></span><span class="notfound-mark">۴۰۴</span><svg viewBox="0 0 64 64" fill="none"><circle cx="28" cy="28" r="18" stroke="currentColor" stroke-width="5"/><path d="m42 42 14 14M22 28h12" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></div>
+    <span class="eyebrow">به یک مسیر تازه نیاز داریم</span>
+    <h1 id="notfound-title">این صفحه پیدا نشد</h1>
+    <p>ممکن است نشانی تغییر کرده یا کالا از فروشگاه حذف شده باشد. نام یا کد قطعه را جست‌وجو کنید تا به کالای موردنظرتان برسید.</p>
+    <form class="notfound-search" action="{% url 'storefront:catalog' %}" method="get" role="search" aria-label="پیدا کردن قطعه">
+      <label class="sr-only" for="notfound-query">نام یا کد قطعه</label>
+      <input id="notfound-query" type="search" name="q" placeholder="نام یا کد قطعه…" maxlength="120" enterkeyhint="search" required>
+      <button class="button button-primary" type="submit">جست‌وجوی قطعه <span aria-hidden="true">←</span></button>
     </form>
-    <div class="notfound-links">
-      <a href="{% url 'storefront:home' %}#contact">تماس با فروشگاه</a>
-      <a href="{% url 'support:customer' %}">گفت‌وگو با پشتیبانی</a>
-      {% if can_view_prices %}<a href="{% url 'storefront:smart-bot' %}">ربات هوشمند فروشگاه</a>{% endif %}
+    <div class="notfound-actions">
+      <a class="button button-outline" href="{% url 'storefront:catalog' %}">مشاهده کاتالوگ</a>
+      <a class="button button-quiet" href="{% url 'storefront:home' %}">بازگشت به خانه</a>
     </div>
+    <div class="notfound-help"><span>برای پیدا کردن قطعه کمک می‌خواهید؟</span><a href="{% url 'support:customer' %}">گفت‌وگو با پشتیبانی <span aria-hidden="true">←</span></a></div>
   </div>
 </section>
 {% endblock %}
