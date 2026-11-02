@@ -4,6 +4,9 @@ from store.support import views as support_views
 
 app_name = "controlpanel"
 urlpatterns = [
+    path("settings/ai/", views.ai_settings, name="ai-settings"),
+    path("settings/chortke/", views.chortke_settings, name="chortke-settings"),
+    path("settings/secrets/<str:provider>/", views.reveal_integration_secret, name="integration-secret"),
     path("announcements/", views.announcements, name="announcements"),
     path("announcements/<int:announcement_id>/edit/", views.announcements, name="announcement-edit"),
     path("announcements/<int:announcement_id>/delete/", views.delete_announcement, name="announcement-delete"),

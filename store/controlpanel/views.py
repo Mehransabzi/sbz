@@ -20,7 +20,7 @@ from store.integrations.chortke.services import sync_catalog
 from store.orders.models import Order, OrderItem
 from store.ai.models import ChatConversation, CustomerImageUsage
 from store.ai.usage import usage_day
-from .forms import AnnouncementForm, SiteConfigurationForm, CustomerDebtForm
+from .forms import AnnouncementForm, SiteConfigurationForm, CustomerDebtForm, AISettingsForm, ChortkeSettingsForm
 from django.utils import timezone
 from .models import Announcement, SiteConfiguration
 
@@ -407,3 +407,80 @@ def product_image_api(request, product_id):
         transaction.on_commit(bump_catalog_cache_version)
 
     return JsonResponse({"ok": True, "product_id": product.pk, "image_url": image_url}, status=200)
+
+
+@staff_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def ai_settings(request):
+    from django.conf import settings
+    from store.ai.client import get_models
+    from store.ai.protocol import complete, AIServiceError
+    config = SiteConfiguration.current()
+    action = request.POST.get("action", "save")
+    form = AISettingsForm(request.POST if request.method == "POST" and action == "save" else None, instance=config)
+    provider_models = []
+    diagnostic = ""
+    if request.method == "POST":
+        if action == "save" and form.is_valid():
+            form.save()
+            messages.success(request, "تنظیمات هوش مصنوعی ذخیره شد؛ درخواست‌های جدید از تنظیمات تازه استفاده می‌کنند.")
+            return redirect("controlpanel:ai-settings")
+        if action in {"check", "models"}:
+            try:
+                if action == "models":
+                    provider_models = get_models(config)
+                    diagnostic = f"{len(provider_models)} شناسه مدل از سرویس دریافت شد. مدل دلخواه را در کادر مدل انتخاب و ذخیره کنید."
+                else:
+                    answer = complete(config, [{"role": "user", "content": "فقط بنویس: اتصال برقرار است"}], timeout=(5, 25))
+                    diagnostic = "اتصال و پاسخ مدل موفق بود: " + answer[:160]
+            except (AIServiceError, ValueError) as exc:
+                messages.error(request, str(exc) if isinstance(exc, AIServiceError) else "پاسخ معتبر از سرویس دریافت نشد.")
+    response = render(request, "controlpanel/ai_settings.html", {
+        "form": form, "provider_models": provider_models, "diagnostic": diagnostic,
+        "main_fields": [form[n] for n in ("ai_base_url", "ai_model", "ai_chat_endpoint", "ai_api_format")],
+        "advanced_fields": [form[n] for n in ("ai_system_role", "ai_vision_model", "ai_embedding_endpoint", "ai_research_endpoint", "ai_research_model")],
+        "active_base": config.ai_base_url or settings.GAPGPT_API_BASE_URL,
+        "key_configured": bool(config.ai_api_key_encrypted), "provider": "ai",
+    })
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@staff_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def chortke_settings(request):
+    from django.conf import settings
+    config = SiteConfiguration.current()
+    form = ChortkeSettingsForm(request.POST if request.method == "POST" else None, instance=config)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "تنظیمات چرتکه ذخیره شد؛ همگام‌سازی بعدی از این تنظیمات استفاده می‌کند.")
+        return redirect("controlpanel:chortke-settings")
+    database_key = bool(config.chortke_api_key_encrypted)
+    response = render(request, "controlpanel/chortke_settings.html", {
+        "form": form, "active_base": config.chortke_base_url or settings.CHORTKE_API_BASE_URL,
+        "active_endpoint": config.chortke_products_endpoint,
+        "key_configured": database_key or bool(settings.CHORTKE_ACCESS_TOKEN),
+        "key_source": "تنظیمات پنل (رمز‌شده)" if database_key else "فایل محیطی سرور" if settings.CHORTKE_ACCESS_TOKEN else "ثبت نشده",
+        "provider": "chortke",
+    })
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@staff_required
+@require_POST
+def reveal_integration_secret(request, provider):
+    from django.conf import settings
+    from django.http import JsonResponse
+    config = SiteConfiguration.current()
+    if provider == "ai":
+        secret = config.get_ai_api_key()
+    elif provider == "chortke":
+        secret = config.get_chortke_api_key() or settings.CHORTKE_ACCESS_TOKEN
+    else:
+        return JsonResponse({"error": "سرویس نامعتبر است."}, status=404)
+    response = JsonResponse({"secret": secret})
+    response["Cache-Control"] = "private, no-store, max-age=0"
+    response["Pragma"] = "no-cache"
+    return response

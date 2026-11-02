@@ -10,15 +10,19 @@ class ChortkeError(Exception):
 
 @dataclass
 class ChortkeClient:
-    base_url: str = settings.CHORTKE_API_BASE_URL
-    access_token: str = settings.CHORTKE_ACCESS_TOKEN
+    base_url: str | None = None
+    access_token: str | None = None
+    products_endpoint: str | None = None
 
     def __post_init__(self):
+        from store.controlpanel.models import SiteConfiguration
+        config = SiteConfiguration.current()
+        self.base_url = (self.base_url or config.chortke_base_url or settings.CHORTKE_API_BASE_URL).rstrip("/")
+        self.products_endpoint = self.products_endpoint or config.chortke_products_endpoint
+        if self.access_token is None:
+            self.access_token = config.get_chortke_api_key() or settings.CHORTKE_ACCESS_TOKEN
         if not self.access_token:
-            from store.controlpanel.models import SiteConfiguration
-            self.access_token = SiteConfiguration.current().get_chortke_api_key() or settings.CHORTKE_ACCESS_TOKEN
-        if not self.access_token:
-            raise ChortkeError("CHORTKE_ACCESS_TOKEN را در فایل .env ریشه پروژه تنظیم کنید.")
+            raise ChortkeError("توکن چرتکه را در بخش تنظیمات چرتکه ثبت کنید.")
 
     def _post(self, path, *, body):
         try:
@@ -27,13 +31,17 @@ class ChortkeClient:
                 json=body,
                 headers={"Authorization": f"Bearer {self.access_token}"},
                 timeout=(8, 35),
+                allow_redirects=False,
             )
         except requests.RequestException as exc:
-            raise ChortkeError(f"ارتباط با API چرتکه برقرار نشد: {exc}") from exc
-        if not response.ok:
-            raise ChortkeError(f"API چرتکه HTTP {response.status_code}: {response.text[:500]}")
+            raise ChortkeError("ارتباط با API چرتکه برقرار نشد؛ آدرس سرویس و اتصال سرور را بررسی کنید.") from exc
+        if not 200 <= response.status_code < 300:
+            raise ChortkeError(f"API چرتکه پاسخ موفق نداد (HTTP {response.status_code})؛ توکن، آدرس پایه و مسیر API را بررسی کنید.")
         try:
-            return response.json()
+            data = response.json()
+            if not isinstance(data, dict):
+                raise ChortkeError("پاسخ API چرتکه باید یک شیء JSON شامل products باشد.")
+            return data
         except ValueError as exc:
             raise ChortkeError("پاسخ API چرتکه JSON معتبر نبود.") from exc
 
@@ -43,12 +51,12 @@ class ChortkeClient:
         products = []
         for page in range(1, 10000):
             response = self._post(
-                "/v2/products/list",
+                self.products_endpoint,
                 body={"limit": page_size, "page": page, "isProduct": 1},
             )
             records = response.get("products")
             if not isinstance(records, list):
-                raise ChortkeError("فهرست کالاها در پاسخ /v2/products/list پیدا نشد.")
+                raise ChortkeError("فهرست products در پاسخ مسیر تنظیم‌شده چرتکه پیدا نشد.")
             products.extend(records)
             paginate = response.get("paginate") or {}
             if not paginate.get("hasNextPage", len(records) == page_size):

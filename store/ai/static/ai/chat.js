@@ -180,7 +180,7 @@
       stopTyping();
       appendMessage('assistant', data.reply);
       if (!customerMode) history.push({role: 'assistant', content: data.reply});
-      if (chatStatus && data.maintenance) chatStatus.textContent = 'دستیار در حال به‌روزرسانی است؛ پاسخ با اطلاعات ثبت‌شده فروشگاه آماده شد.';
+      if (chatStatus && data.maintenance) chatStatus.textContent = data.service_error || 'ارتباط با سرویس هوش مصنوعی کامل نشد؛ پاسخ با اطلاعات ثبت‌شده فروشگاه آماده شد.';
     } catch (error) {
       stopTyping();
       if (!customerMode && history.at(-1)?.role === 'user') history.pop();

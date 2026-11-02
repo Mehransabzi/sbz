@@ -10,9 +10,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from store.accounts.decorators import approved_customer_required
-from store.accounts.permissions import can_view_prices, can_order, prices_hidden
+from store.accounts.permissions import can_view_prices, can_order
 from store.controlpanel.models import SiteConfiguration
 from .models import ChatConversation, ChatMessage
+from .protocol import AIServiceError
 from .usage import image_usage, reserve_image_upload
 from .services import ask_gapgpt, extract_invoice_items, find_products, local_customer_reply
 
@@ -135,13 +136,13 @@ class CustomerChatView(APIView):
         if not conversation.title:
             conversation.title = text[:160]
             conversation.save(update_fields=["title", "updated_at"])
+        service_error = ""
         try:
-            if prices_hidden():
-                answer, cached = local_customer_reply(request.user, text, find_products(text)), False
-            else:
-                answer, cached = ask_gapgpt(config=SiteConfiguration.current(), messages=messages, user=request.user)
+            answer, cached = ask_gapgpt(config=SiteConfiguration.current(), messages=messages, user=request.user)
             maintenance = False
-        except Exception:
+        except Exception as exc:
+            if request.user.is_staff and isinstance(exc, AIServiceError):
+                service_error = str(exc)
             logger.exception("Customer GapGPT request failed")
             products = find_products(text)
             answer = local_customer_reply(request.user, text, products)
@@ -149,7 +150,7 @@ class CustomerChatView(APIView):
             maintenance = True
         conversation.messages.create(role="assistant", content=answer[:12000])
         conversation.save(update_fields=["updated_at"])
-        return Response({"reply": answer, "cached": cached, "maintenance": maintenance})
+        return Response({"reply": answer, "cached": cached, "maintenance": maintenance, "service_error": service_error})
 
 
 class NewCustomerConversationView(APIView):

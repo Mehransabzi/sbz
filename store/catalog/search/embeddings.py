@@ -9,7 +9,8 @@ from store.controlpanel.models import SiteConfiguration
 
 
 def vectors(texts, *, query=False):
-    key = SiteConfiguration.current().get_ai_api_key()
+    config = SiteConfiguration.current()
+    key = config.get_ai_api_key()
     if not key:
         raise RuntimeError("کلید GapGPT در تنظیمات سایت ثبت نشده است.")
     payload = {"model": settings.SEARCH_EMBEDDING_MODEL, "input": texts}
@@ -17,7 +18,7 @@ def vectors(texts, *, query=False):
         payload["dimensions"] = settings.SEARCH_EMBEDDING_DIMENSIONS
     for attempt in range(3 if not query else 1):
         try:
-            response = post_gapgpt("/embeddings", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"}, json=payload, timeout=(8, 15) if query else (8, 45))
+            response = post_gapgpt(config.ai_embedding_endpoint, config=config, headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"}, json=payload, timeout=(8, 15) if query else (8, 45))
             response.raise_for_status()
             break
         except requests.RequestException as exc:
