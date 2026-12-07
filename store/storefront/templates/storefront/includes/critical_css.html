@@ -1,0 +1,11 @@
+{% load static %}
+<style>
+@font-face{font-family:Vazirmatn;src:url("{% static 'storefront/fonts/Vazirmatn-wght.woff2' %}") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:Vazirmatn,system-ui,sans-serif}
+.site-header{position:sticky;top:0;z-index:40}
+.header-inner,.brand,.header-actions{display:flex;align-items:center}
+.header-inner{justify-content:space-between;gap:10px;min-height:66px}
+.product-photo picture,.detail-photo picture,.table-product-image picture{display:contents}
+@media(max-width:760px){.main-nav:not(.open){display:none}}
+</style>

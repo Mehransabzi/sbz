@@ -1,6 +1,5 @@
 import json
 import hashlib
-import secrets
 from decimal import Decimal
 
 from django.contrib import messages
@@ -8,19 +7,30 @@ from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
-from django.http import HttpResponseBadRequest
+from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_safe, require_POST
 
 from store.accounts.decorators import approved_customer_required
-from store.accounts.permissions import can_view_prices
+from store.accounts.permissions import can_order, can_view_prices, prices_hidden
 from store.catalog.models import Product
 from store.catalog.search.engine import search_products
 from store.controlpanel.models import SiteConfiguration
 from store.integrations.chortke.models import SyncRun
 from store.orders.forms import OrderForm
 from store.orders.models import Order, OrderItem
+from store.orders.purchases import catalog_purchase_quantities
+from store.storefront.seo import (
+    category_meta_description,
+    product_meta_description,
+    product_social_image,
+    product_structured_data,
+    store_structured_data,
+)
 from .cache import catalog_cache_version
+from .catalog_suggestions import suggest_products
 
 
 def _category_options():
@@ -56,24 +66,29 @@ def _customer_access_tier(user):
 def _catalog_context(request, *, page_size=24):
     query = request.GET.get("q", "").strip()[:120]
     category = request.GET.get("category", "").strip()
+    product_param = request.GET.get("product", "")
+    selected_product = int(product_param) if product_param.isascii() and product_param.isdecimal() and len(product_param) <= 18 else None
     sort = request.GET.get("sort", "featured")
     if sort in {"price_asc", "price_desc"} and not can_view_prices(request.user):
         sort = "featured"
     access_tier = _customer_access_tier(request.user)
     version = catalog_cache_version()
-    selection = json.dumps([version, access_tier, query, category, sort, page_size], ensure_ascii=False, separators=(",", ":"))
+    selection = json.dumps([version, access_tier, query, category, sort, page_size, selected_product], ensure_ascii=False, separators=(",", ":"))
     selection_hash = hashlib.sha256(selection.encode("utf-8")).hexdigest()
-    cache_key = f"sbz:storefront:catalog-ids:{selection_hash}"
+    cache_key = f"sbz:storefront:catalog-ids:v2:{selection_hash}"
     try:
         product_ids = cache.get(cache_key)
     except Exception:
         product_ids = None
     if product_ids is None:
         products = Product.objects.filter(is_active=True, is_visible=True)
-        if category:
-            products = products.filter(category__iexact=category)
-        if query:
-            products = search_products(query, queryset=products)
+        if selected_product is not None:
+            products = products.filter(pk=selected_product)
+        else:
+            if category:
+                products = products.filter(category__iexact=category)
+            if query:
+                products = search_products(query, queryset=products)
         ordering = {
             "price_asc": ("sale_price", "name"),
             "price_desc": ("-sale_price", "name"),
@@ -97,6 +112,7 @@ def _catalog_context(request, *, page_size=24):
         "products": page_obj.object_list,
         "page_obj": page_obj,
         "query": query,
+        "selected_product": selected_product,
         "active_category": category,
         "sort": sort,
         "categories": _category_options(),
@@ -104,27 +120,91 @@ def _catalog_context(request, *, page_size=24):
         "catalog_cache_version": version,
         "catalog_cache_key": request.get_full_path(),
         "customer_access_tier": access_tier,
+        "meta_description": category_meta_description(category) if category else None,
+        "og_title": (
+            f"قطعات دستهٔ {category} | لوازم یدکی سبزی"
+            if category
+            else None
+        ),
     }
 
 
 @require_safe
 def home(request):
-    response = render(request, "storefront/home.html", {"categories": _category_options(), "site_config": SiteConfiguration.objects.first(), "catalog_cache_version": catalog_cache_version(), "customer_access_tier": _customer_access_tier(request.user)})
+    site_config = SiteConfiguration.objects.first() or SiteConfiguration()
+    response = render(request, "storefront/home.html", {
+        "categories": _category_options(),
+        "site_config": site_config,
+        "catalog_cache_version": catalog_cache_version(),
+        "customer_access_tier": _customer_access_tier(request.user),
+        "structured_data": store_structured_data(site_config),
+    })
     response["Cache-Control"] = "private, no-cache"
     return response
 
 
 @require_safe
 def catalog(request):
-    response = render(request, "storefront/catalog.html", _catalog_context(request))
+    deferred = (
+        request.COOKIES.get("sabzi-progressive") == "1"
+        and request.headers.get("X-Catalog-Content") != "1"
+        and request.GET.get("load") != "full"
+    )
+    if deferred:
+        context = {
+            "catalog_deferred": True,
+            "selected_product": None,
+            "categories": _category_options(),
+            "query": request.GET.get("q", "").strip()[:120],
+            "active_category": request.GET.get("category", "").strip(),
+            "sort": request.GET.get("sort", "featured"),
+            "products": [],
+        }
+    else:
+        context = _catalog_context(request)
+    quantities = catalog_purchase_quantities(request.user, context["products"])
+    for product in context["products"]:
+        product.customer_purchase_quantity = quantities.get(product.chortke_code, 0)
+    response = render(request, "storefront/catalog.html", context)
+    patch_vary_headers(response, ["Cookie", "X-Catalog-Content"])
     response["Cache-Control"] = "private, no-cache"
     return response
 
 
 @require_safe
+def catalog_suggestions(request):
+    query = request.GET.get("q", "").strip()[:120]
+    category = request.GET.get("category", "").strip()[:160]
+    kind, ids = suggest_products(query, category)
+    suggestions = []
+    if ids:
+        hidden = prices_hidden()
+        visible_prices = can_order(request.user) and not hidden
+        rows = Product.objects.filter(is_active=True, is_visible=True).only("name", "sale_price").in_bulk(ids)
+        for pk in ids:
+            product = rows.get(pk)
+            if product:
+                suggestions.append({
+                    "id": str(pk),
+                    "name": product.name,
+                    "url": reverse("storefront:product-detail", args=[pk]),
+                    "price": str(product.sale_price) if visible_prices else None,
+                    "price_label": "تماس بگیرید" if hidden else ("" if visible_prices else "پس از تأیید حساب"),
+                })
+    return JsonResponse({"kind": kind, "suggestions": suggestions}, headers={"Cache-Control": "private, no-store"})
+
+
+@require_safe
 def product_detail(request, product_id):
     product = get_object_or_404(Product, pk=product_id, is_active=True, is_visible=True)
-    return render(request, "storefront/product_detail.html", {"product": product})
+    return render(request, "storefront/product_detail.html", {
+        "product": product,
+        "meta_description": product_meta_description(product),
+        "og_title": f"{product.name} | لوازم یدکی سبزی",
+        "og_type": "product",
+        "og_image": product_social_image(product),
+        "structured_data": product_structured_data(product),
+    })
 
 
 @approved_customer_required
@@ -177,11 +257,9 @@ def submit_order(request):
             (product.sale_price * quantities[code] for code, product in locked_products.items()),
             start=Decimal("0"),
         )
-        order_number = f"SBZ-{secrets.token_hex(16).upper()}"
         profile = getattr(request.user, "customer_profile", None)
-        order = Order.objects.create(
+        order = Order.create_with_short_number(
             user=request.user,
-            order_number=order_number,
             customer_name=request.user.get_full_name().strip() or request.user.username,
             company_name="",
             phone=profile.phone if profile else request.user.username,
@@ -213,7 +291,6 @@ def submit_order(request):
 @require_safe
 def order_success(request, order_number):
     order = get_object_or_404(Order, order_number=order_number, user=request.user)
-    # Order numbers are hard to guess and this receipt is intentionally read-only.
     return render(request, "storefront/order_success.html", {"order": order})
 
 

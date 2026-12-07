@@ -1,1 +1,63 @@
-{% extends 'controlpanel/base.html' %}{% load persian_numbers %}{% block title %}سفارش‌ها{% endblock %}{% block heading %}مدیریت سفارش‌ها{% endblock %}{% block content %}<section class="cp-card"><form class="cp-search" method="get"><input name="q" value="{{ query }}" placeholder="عبارت مورد جست‌وجو"><select name="by" aria-label="جست‌وجو بر اساس"><option value="all" {% if search_by == 'all' %}selected{% endif %}>نام مشتری، موبایل یا کد فاکتور</option><option value="name" {% if search_by == 'name' %}selected{% endif %}>نام مشتری</option><option value="phone" {% if search_by == 'phone' %}selected{% endif %}>شماره موبایل مشتری</option><option value="invoice" {% if search_by == 'invoice' %}selected{% endif %}>کد اختصاصی فاکتور</option></select><select name="status" aria-label="وضعیت سفارش"><option value="">همه وضعیت‌ها</option>{% for value,label in statuses %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="button button-quiet" type="submit">جست‌وجو و دسته‌بندی</button></form><div class="cp-table-wrap"><table><thead><tr><th>کد اختصاصی فاکتور</th><th>مشتری</th><th>تلفن</th><th>نشانی</th><th>مبلغ</th><th>وضعیت</th></tr></thead><tbody>{% for o in page_obj %}<tr><td><a href="{% url 'controlpanel:order-detail' o.id %}">{{ o.order_number }}</a><small>{{ o.created_at|date:'Y/m/d H:i'|fa_num }}</small></td><td>{{ o.customer_name }}<small>{{ o.company_name }}</small></td><td dir="ltr">{{ o.phone|fa_digits }}</td><td>{{ o.province }}، {{ o.city }}<small>{{ o.address|truncatechars:55 }}</small></td><td>{{ o.total|floatformat:0|fa_num }} ریال</td><td><form class="cp-stock-form" method="post" action="{% url 'controlpanel:order-status' o.id %}">{% csrf_token %}<select name="status">{% for value,label in statuses %}<option value="{{ value }}" {% if o.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="cp-action">ذخیره</button></form></td></tr>{% empty %}<tr><td colspan="6">سفارشی با این فیلتر پیدا نشد.</td></tr>{% endfor %}</tbody></table></div>{% include 'controlpanel/pagination.html' %}</section>{% endblock %}
+{% extends 'controlpanel/base.html' %}
+{% load static persian_numbers panel_dates %}
+{% block title %}سفارش‌ها{% endblock %}
+{% block heading %}مدیریت سفارش‌ها{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'controlpanel/orders.css' %}">{% endblock %}
+{% block content %}
+<section class="cp-card cp-orders">
+  <form class="cp-order-filters" method="get" role="search" aria-label="جست‌وجوی سفارش‌ها">
+    <label>جست‌وجو
+      <input type="search" name="q" value="{{ query }}" maxlength="100" placeholder="نام، شماره تماس یا کد سفارش">
+    </label>
+    <label>جست‌وجو بر اساس
+      <select name="by">
+        <option value="all"{% if search_by == 'all' %} selected{% endif %}>همه موارد</option>
+        <option value="name"{% if search_by == 'name' %} selected{% endif %}>نام مشتری یا شرکت</option>
+        <option value="phone"{% if search_by == 'phone' %} selected{% endif %}>شماره تماس</option>
+        <option value="invoice"{% if search_by == 'invoice' %} selected{% endif %}>کد سفارش</option>
+      </select>
+    </label>
+    <label>وضعیت سفارش
+      <select name="status">
+        <option value="">همه وضعیت‌ها</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if status_filter == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="button button-primary" type="submit">اعمال فیلتر</button>
+    {% if query or status_filter or search_by != 'all' %}<a class="button button-quiet" href="{% url 'controlpanel:orders' %}">پاک کردن فیلترها</a>{% endif %}
+  </form>
+  <p class="cp-order-muted">{{ order_count|fa_num }} سفارش</p>
+  <div class="cp-order-list">
+    {% for order in page_obj %}
+      <article class="cp-order-row" aria-labelledby="order-{{ order.pk }}">
+        <div class="cp-order-customer">
+          <a id="order-{{ order.pk }}" href="{% url 'controlpanel:order-detail' order.pk %}" aria-label="جزئیات سفارش {{ order.order_number }}"><bdi>{{ order.order_number }}</bdi></a>
+          <strong>{{ order.customer_name }}</strong>
+          {% if order.company_name %}<span class="cp-order-muted">{{ order.company_name }}</span>{% endif %}
+          <span class="cp-order-muted"><bdi>{{ order.phone|fa_digits }}</bdi></span>
+          <span class="cp-order-muted">{% if order.province and order.city %}{{ order.province }}، {{ order.city }}{% else %}{{ order.province|default:order.city|default:"استان و شهر ثبت نشده" }}{% endif %}</span>
+        </div>
+        <dl class="cp-order-metrics">
+          <div><dt>تاریخ ثبت</dt><dd><bdi>{{ order.created_at|jalali }}</bdi></dd></div>
+          <div><dt>تعداد اقلام (ردیف)</dt><dd>{{ order.item_count|fa_num }}</dd></div>
+          <div><dt>مبلغ کل (ریال)</dt><dd>{{ order.total|floatformat:"-2u"|fa_num }}</dd></div>
+        </dl>
+        <div class="cp-order-tools">
+          <form class="cp-order-status" action="{% url 'controlpanel:order-status' order.pk %}" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="return_query" value="{{ request.GET.urlencode }}">
+            <label for="status-{{ order.pk }}">وضعیت</label>
+            <select id="status-{{ order.pk }}" name="status">
+              {% for value, label in statuses %}<option value="{{ value }}"{% if order.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            <button class="button button-quiet" type="submit">ذخیره وضعیت</button>
+          </form>
+          <a class="button button-quiet" href="{% url 'controlpanel:order-detail' order.pk %}">جزئیات و ویرایش</a>
+        </div>
+      </article>
+    {% empty %}<p class="cp-empty">سفارشی با این فیلتر پیدا نشد.</p>{% endfor %}
+  </div>
+  <div class="cp-line cp-total-row"><span>جمع مبالغ همه سفارش‌های این فیلتر</span><strong>{{ filtered_total|floatformat:"-2u"|fa_num }} ریال</strong></div>
+  {% include "controlpanel/cursor_pagination.html" %}
+</section>
+{% endblock %}

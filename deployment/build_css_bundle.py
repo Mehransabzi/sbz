@@ -11,9 +11,7 @@ STOREFRONT = [
     "storefront/css/theme.css",
     "storefront/css/navigation.css",
     "storefront/css/customer.css",
-    "../../support/static/support/support.css",
     "storefront/css/light.css",
-    "storefront/css/notfound.css",
     "storefront/css/announcements.css",
 ]
 CONTROL_PANEL = [
@@ -21,7 +19,9 @@ CONTROL_PANEL = [
     "storefront/css/theme.css",
     "../../controlpanel/static/controlpanel/panel.css",
     "../../support/static/support/support.css",
+    "storefront/css/light.css",
     "../../controlpanel/static/controlpanel/admin-theme.css",
+    "../../controlpanel/static/controlpanel/mobile-layout.css",
     "storefront/css/announcements.css",
 ]
 

@@ -1,4 +1,4 @@
-{% extends 'controlpanel/base.html' %}{% load persian_numbers %}
+{% extends 'controlpanel/base.html' %}{% load persian_numbers panel_dates %}
 {% block title %}گزارش همگام‌سازی{% endblock %}
 {% block heading %}گزارش همگام‌سازی{% endblock %}
 {% block content %}
@@ -8,9 +8,9 @@
   <p>{{ current_search.indexed|fa_num }} از {{ current_search.total|fa_num }} کالای فعال، بردار به‌روز دارند؛ {{ current_search.missing|fa_num }} کالا نیازمند بازسازی است.</p>
   {% if not current_search.semantic_enabled %}<p class="cp-hint">بردارها برای جستجوی معنایی آماده می‌شوند؛ استفاده از جستجوی معنایی طبق تنظیمات سرور خاموش است. جستجوی نام، کد و املایی کاتالوگ فعال است.</p>{% endif %}
 </section>
-{% for run in runs %}
+{% for run in page_obj %}
 <section class="cp-card">
-  <h2>{{ run.started_at|date:'Y/m/d H:i'|fa_digits }} · {{ run.get_status_display }}</h2>
+  <h2>{{ run.started_at|jalali }} · {{ run.get_status_display }}</h2>
   <p>{{ run.stage }}</p>
   {% if run.status == 'running' %}<progress max="100" value="{{ run.progress }}" data-running-sync="{% url 'controlpanel:sync-status' run.pk %}"></progress>{% endif %}
   {% if run.catalog_summary %}
@@ -39,16 +39,18 @@
     <p>مدل: <bdi>{{ run.search_index.model }}</bdi> · زمان بررسی: <bdi>{{ run.search_index.checked_at }}</bdi>{% if run.search_index.error %} · خطا: <bdi>{{ run.search_index.error }}</bdi>{% endif %}</p>
   {% endif %}
   {% if run.image_fallbacks %}
-    <h3>تصویر جایگزین برای {{ run.image_fallbacks|length|fa_num }} کالا</h3>
+    <details><summary>تصویر جایگزین برای {{ run.image_fallbacks|length|fa_num }} کالا</summary>
     <p class="cp-hint">دریافت تصویر از چرتکه برای این کالاها موفق نبود؛ نمایش سایت با تصویر قبلیِ سالم، عکس مدیر یا تصویر پیش‌فرض ادامه دارد. در همگام‌سازی بعدی دوباره از چرتکه دریافت می‌شود. خطاهای موقت تا سه بار تلاش می‌شوند؛ خطای ۴۰۴ به معنی نبود فایل در چرتکه است.</p>
     <div class="cp-table-wrap"><table><thead><tr><th>کد کالا</th><th>نام محصول</th><th>پاسخ چرتکه</th><th>تعداد تلاش</th><th>تصویر مورد استفاده</th></tr></thead><tbody>
     {% for item in run.image_fallbacks %}<tr><td>{{ item.source_code|default:item.code|fa_digits }}</td><td>{{ item.name }}</td><td><bdi>{{ item.reason }}</bdi></td><td>{{ item.attempts|default:1|fa_num }}</td><td>{% if item.fallback == 'previous' %}تصویر قبلی سالم حفظ شد{% elif item.fallback == 'custom' %}عکس بارگذاری‌شده مدیر{% else %}تصویر پیش‌فرض{% endif %}</td></tr>{% endfor %}
-    </tbody></table></div>
+    </tbody></table></div></details>
   {% endif %}
   {% if run.image_errors %}
-    <h3>خطاهای تصویر ثبت‌شده در این گزارش</h3>
+    <details><summary>خطاهای تصویر ({{ run.image_errors|length|fa_num }})</summary>
     <div class="cp-table-wrap"><table><thead><tr><th>کد کالا</th><th>نام محصول</th><th>علت دریافت‌نشدن تصویر</th></tr></thead><tbody>{% for error in run.image_errors %}<tr><td>{{ error.code|fa_digits }}</td><td>{{ error.name }}</td><td><bdi>{{ error.reason }}</bdi></td></tr>{% endfor %}</tbody></table></div>
+    </details>
   {% endif %}
 </section>
 {% empty %}<section class="cp-card">هنوز همگام‌سازی انجام نشده است.</section>{% endfor %}
+{% include "controlpanel/cursor_pagination.html" %}
 {% endblock %}

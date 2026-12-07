@@ -8,6 +8,7 @@ from django.db.models import Count, Max, Case, When, IntegerField
 from rapidfuzz.distance import DamerauLevenshtein
 from store.catalog.models import Product, ProductEmbedding
 from .embeddings import query_vector, cosine
+from .fulltext import indexed_matches
 from .indexing import fingerprint
 from .normalization import normalize, query_tokens
 
@@ -75,9 +76,19 @@ def ranked_product_ids(question, *, queryset=None, limit=None):
     if not tokens:
         return []
     queryset = queryset if queryset is not None else Product.objects.filter(is_active=True, is_visible=True)
+    compact = normalize(question).replace(" ", "")
+    if compact and any(char.isdigit() for char in compact):
+        from django.db.models import Q
+        code = str(question).strip()
+        exact = list(queryset.filter(Q(chortke_code__iexact=code) | Q(source_code__iexact=code) |
+                                     Q(accounting_code__iexact=code) | Q(barcode__iexact=code)).values_list("pk", flat=True))
+        if exact:
+            return exact[:limit]
+    indexed = indexed_matches(queryset, tokens)
+    if indexed:
+        return indexed[:limit]
     eligible = set(queryset.values_list("pk", flat=True))
     rows = [row for row in _snapshot() if row["id"] in eligible]
-    compact = normalize(question).replace(" ", "")
     exact_ids = [row["id"] for row in rows if compact in row["codes"]]
     if exact_ids:
         return exact_ids[:limit] if limit is not None else exact_ids
@@ -126,7 +137,9 @@ def ranked_product_ids(question, *, queryset=None, limit=None):
         ranked.append((score, row["name"], row["id"]))
     ranked.sort(key=lambda row: (-row[0], row[1]))
     ids = [row[2] for row in ranked]
-    return ids[:limit] if limit is not None else ids
+    if not ids and len(tokens) > 1:
+        ids = indexed_matches(queryset, tokens, partial=True)
+    return ids[:limit]
 
 
 def search_products(question, *, queryset=None, limit=None):

@@ -92,10 +92,29 @@ class AnnouncementTests(TestCase):
             if user:
                 self.client.force_login(user)
             for url in (self.url, reverse('controlpanel:announcement-edit', args=[item.pk]),
-                        reverse('controlpanel:announcement-delete', args=[item.pk])):
+                        reverse('controlpanel:announcement-delete', args=[item.pk]),
+                        reverse('controlpanel:announcement-status', args=[item.pk])):
                 self.assertEqual(self.client.get(url).status_code, 302)
                 self.assertEqual(self.client.post(url, {'title': 'bad', 'body': 'bad'}).status_code, 302)
         self.assertEqual(Announcement.objects.get().title, 'عمومی')
+
+    def test_status_toggle_keeps_text_and_controls_public_banner(self):
+        older = Announcement.objects.create(title='اول', body='متن ثابت اول')
+        newer = Announcement.objects.create(title='دوم', body='متن ثابت دوم')
+        response = self.client.get('/')
+        self.assertContains(response, 'data-theme="light"')
+        html = response.content.decode()
+        self.assertLess(html.index('data-announcement-banner'), html.index('class="site-header"'))
+        self.assertLess(html.index(f'data-announcement-id="{newer.pk}"'), html.index(f'data-announcement-id="{older.pk}"'))
+        self.client.force_login(self.manager)
+        status = reverse('controlpanel:announcement-status', args=[newer.pk])
+        self.assertEqual(self.client.get(status).status_code, 405)
+        self.assertRedirects(self.client.post(status, {'active': '0'}), self.url)
+        self.assertNotContains(self.client.get('/'), newer.body)
+        newer.refresh_from_db()
+        self.assertEqual(newer.body, 'متن ثابت دوم')
+        self.assertRedirects(self.client.post(status, {'active': '1'}), self.url)
+        self.assertContains(self.client.get('/'), newer.body)
 
     def test_validation_and_escaped_public_content(self):
         self.client.force_login(self.manager)

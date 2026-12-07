@@ -241,3 +241,16 @@ html[data-theme="light"] .ai-quota-slots i.is-used { background: #c3d5c9; }
   html[data-theme="light"] .main-nav .nav-item:is(:hover, [aria-current]) { background: #e4f1e8; }
   html[data-theme="light"] .sidebar-heading small { font-size: 12px; }
 }
+
+/* UI/UX Pro Max: Light mode overrides */
+html[data-theme="light"] .btn-icon svg { color: inherit; }
+html[data-theme="light"] .search-icon svg { color: #116b45; }
+html[data-theme="light"] :is(.access-icon svg, .access-lock svg) { color: #116b45; }
+html[data-theme="light"] .catalog-stepper { background: #edf5ef; border-color: #cbdcd0; }
+html[data-theme="light"] .catalog-stepper button { background: #116b45; color: #fff; }
+html[data-theme="light"] .catalog-stepper button:hover:not(:disabled) { background: #0d5336; }
+html[data-theme="light"] .auto-part-svg { color: #116b45; opacity: 0.75; filter: none; }
+html[data-theme="light"] .table-part-placeholder svg { color: #116b45; opacity: 0.75; }
+html[data-theme="light"] .catalog-tools.is-searching .search-box { border-color: #116b45; box-shadow: 0 0 0 3px rgba(17, 107, 69, 0.15); }
+html[data-theme="light"] .live-search-status { color: #52665b; }
+

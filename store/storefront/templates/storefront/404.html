@@ -1,13 +1,14 @@
 {% extends 'storefront/base.html' %}
 {% block title %}صفحه پیدا نشد | لوازم یدکی سبزی{% endblock %}
-{% block head %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% load static %}
+{% block head %}<meta name="robots" content="noindex, follow"><link rel="stylesheet" href="{% static 'storefront/css/notfound.css' %}">{% endblock %}
 {% block content %}
 <section class="wrap notfound-page" data-not-found aria-labelledby="notfound-title">
   <div class="notfound-card">
     <div class="notfound-art" aria-hidden="true"><span class="notfound-road"></span><span class="notfound-mark">۴۰۴</span><svg viewBox="0 0 64 64" fill="none"><circle cx="28" cy="28" r="18" stroke="currentColor" stroke-width="5"/><path d="m42 42 14 14M22 28h12" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></div>
     <span class="eyebrow">به یک مسیر تازه نیاز داریم</span>
     <h1 id="notfound-title">این صفحه پیدا نشد</h1>
-    <p>ممکن است نشانی تغییر کرده یا کالا از فروشگاه حذف شده باشد. نام یا کد قطعه را جست‌وجو کنید تا به کالای موردنظرتان برسید.</p>
+    <p>این نشانی در فروشگاه موجود نیست. ممکن است نشانی تغییر کرده یا کالا از فروشگاه حذف شده باشد. نام یا کد قطعه را جست‌وجو کنید تا به کالای موردنظرتان برسید.</p>
     <form class="notfound-search" action="{% url 'storefront:catalog' %}" method="get" role="search" aria-label="پیدا کردن قطعه">
       <label class="sr-only" for="notfound-query">نام یا کد قطعه</label>
       <input id="notfound-query" type="search" name="q" placeholder="نام یا کد قطعه…" maxlength="120" enterkeyhint="search" required>

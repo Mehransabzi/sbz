@@ -1,0 +1,35 @@
+.cp-main > *, .cp-card, .cp-grid > *, .cp-stats > *, .cp-card form, .cp-card .form-field { min-width: 0; }
+.cp-main :is(input, select, textarea, video, pre) { max-width: 100%; }
+.cp-main :is(p, h1, h2, h3, small, dd, .cp-line > *) { overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  .cp-body { min-width: 0; }
+  .cp-body .cp-table-wrap { width: 100%; overflow: visible; border: 0; border-radius: 0; background: transparent; }
+  .cp-body .cp-table-wrap table { display: block; width: 100%; min-width: 0; max-width: 100%; white-space: normal; }
+  .cp-body .cp-table-wrap thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .cp-body .cp-table-wrap tbody { display: grid; width: 100%; min-width: 0; gap: 14px; }
+  .cp-body .cp-table-wrap tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; width: 100%; padding: 12px; border: 1px solid var(--cp-line); border-radius: 16px; background: var(--cp-surface-2); }
+  .cp-body .cp-table-wrap td:is(:first-child, .cp-product-name, [colspan]), .cp-body .cp-table-wrap td:has(form, .button, .cp-action) { grid-column: 1 / -1; }
+  .cp-body .cp-table-wrap td { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; width: 100%; min-width: 0; max-width: none; padding: 10px 0; white-space: normal; overflow-wrap: anywhere; text-align: start; }
+  .cp-body .cp-table-wrap td:last-child { border-bottom: 0; }
+  .cp-body .cp-table-wrap td[data-label]::before { content: attr(data-label); color: var(--cp-muted); font-size: 12px; font-weight: 600; direction: rtl; text-align: right; }
+  .cp-body .cp-table-wrap :is(.cp-product-name, .cp-product-category, td small) { min-width: 0; max-width: none; }
+  .cp-body .cp-table-wrap :is(.button, .cp-action) { width: 100%; white-space: normal; text-align: center; }
+  .cp-body .cp-table-wrap form { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; width: 100%; }
+  .cp-body .cp-table-wrap form > :not([type="hidden"]) { flex: 1 1 100%; max-width: 100%; min-width: 0; }
+  .cp-body .cp-stock-form :is(input, select) { width: 100%; }
+  .cp-body .cp-line { flex-wrap: wrap; align-items: start; }
+  .cp-body .cp-line > :first-child { flex: 1 1 100%; }
+  .cp-body .cp-line strong { white-space: normal; }
+  .cp-body .cp-stats strong { overflow-wrap: anywhere; }
+  .cp-body .cp-card .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .cp-body .cp-card .form-field { min-width: 0; }
+  .cp-body .cp-card :is(input:not([type="hidden"]), select, textarea) { min-width: 0; font-size: 16px; }
+  .cp-body .cp-card :is(.cp-content-actions, .cp-integration-actions) > .button { flex: 1 1 100%; white-space: normal; }
+  .cp-body .cp-card .ai-chat-form { flex-wrap: wrap; }
+  .cp-body .cp-card .ai-chat-form > * { flex: 1 1 100%; min-width: 0; }
+  .cp-body .support-tickets { flex-wrap: wrap; max-width: 100%; overflow: visible; }
+  .cp-body .support-tickets > * { min-width: 0; flex: 1 1 100%; }
+  .cp-body .cp-search { align-items: stretch; }
+  .cp-body .cp-search > :not([type="hidden"]) { min-width: 0; max-width: 100%; flex: 1 1 100%; }
+}

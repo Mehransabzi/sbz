@@ -1,0 +1,16 @@
+{% extends "controlpanel/base.html" %}
+{% block title %}تنظیمات بات بله{% endblock %}
+{% block heading %}تنظیمات بات بله{% endblock %}
+{% block content %}
+<section class="cp-card">
+  <h2>اعلان سفارش جدید · @pakhshsabzibot</h2>
+  <p>کد سفارش، نام مشتری، موبایل و مبلغ کل به چت تعیین‌شده فرستاده می‌شود.</p>
+  <p class="cp-hint">{% if configured %}توکن ذخیره شده است.{% else %}توکن هنوز وارد نشده است.{% endif %}</p>
+  <form class="cp-stacked-form" method="post">
+    {% csrf_token %}{{ form.as_p }}
+    <button class="button button-primary" name="action" value="save">ذخیره تنظیمات</button>
+    <button class="button button-quiet" name="action" value="test">ارسال پیام آزمایشی</button>
+    <p class="cp-hint">ارسال آزمایشی ابتدا تنظیمات این فرم را ذخیره می‌کند.</p>
+  </form>
+</section>
+{% endblock %}

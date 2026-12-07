@@ -3,15 +3,19 @@
   if (!form) return;
   const input = form.elements.q;
   const results = document.querySelector('[data-products-results]');
+  const loadingRegion = results.closest('[data-products-loading]');
   const status = document.querySelector('[data-products-search-status]');
   let timer;
   let controller;
   let version = 0;
   let composing = false;
+  let finishLoading;
 
   function cancelPending() {
     clearTimeout(timer);
     controller?.abort();
+    finishLoading?.();
+    finishLoading = null;
     version += 1;
   }
 
@@ -27,6 +31,7 @@
     const request = new AbortController();
     controller = request;
     results.setAttribute('aria-busy', 'true');
+    finishLoading = window.sabziLoading?.list(loadingRegion, 'rows');
     status.textContent = 'در حال جست‌وجو…';
     try {
       const response = await fetch(url, {
@@ -34,6 +39,7 @@
       });
       if (current !== version) return;
       if (response.redirected) {
+        window.sabziLoading?.navigate(response.url);
         location.assign(response.url);
         return;
       }
@@ -50,7 +56,11 @@
         status.textContent = 'دریافت نتایج انجام نشد؛ دوباره تلاش کنید.';
       }
     } finally {
-      if (current === version) results.removeAttribute('aria-busy');
+      if (current === version) {
+        finishLoading?.();
+        finishLoading = null;
+        results.removeAttribute('aria-busy');
+      }
     }
   }
 

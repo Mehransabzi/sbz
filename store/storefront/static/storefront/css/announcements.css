@@ -1,11 +1,42 @@
-.site-announcements{display:grid;gap:12px;padding-top:20px;padding-bottom:4px}
-.site-announcement{padding:20px 24px;border:1px solid #37634f;border-inline-start:4px solid #75d9a5;border-radius:16px;background:#14291f;color:#edf9f1;overflow-wrap:anywhere}
-.site-announcement .announcement-label{font-size:.8rem;font-weight:700;color:#94e4b8}
-.site-announcement h2{margin:6px 0 8px;font-size:1.1rem;color:inherit;line-height:1.8}
-.site-announcement p{margin:0;color:inherit;font-size:.95rem;line-height:2}
-html[data-theme="light"] .site-announcement{background:#eff9f2;border-color:#badac5;border-inline-start-color:#176b43;color:#203e2c}
-html[data-theme="light"] .site-announcement .announcement-label{color:#176b43}
+.site-announcements {
+  --notice-accent: #94e4b8;
+  --notice-hover: #234333;
+  color: #edf9f1;
+  background: #14291f;
+  border-block-end: 1px solid #37634f;
+}
+html[data-theme="light"] .site-announcements {
+  --notice-accent: #17613e;
+  --notice-hover: #d4eddd;
+  color: #203e2c;
+  background: #e9f6ee;
+  border-color: #badac5;
+}
+.site-announcements [hidden] { display: none; }
+.announcement-inner { display: flex; align-items: center; gap: 10px; padding-block: 4px; }
+.announcement-content { flex: 1; min-width: 0; }
+.announcement-icon { flex: none; width: 20px; height: 20px; color: var(--notice-accent); }
+.site-announcement { overflow-wrap: anywhere; }
+.site-announcement h2, .site-announcement p { display: inline; margin: 0; color: inherit; font-size: .875rem; line-height: 1.8; }
+.site-announcement h2 { margin-inline-end: 7px; font-weight: 800; }
+.site-announcement details { display: inline; font-size: .875rem; }
+.site-announcement details[open] { display: block; }
+.site-announcement summary { color: var(--notice-accent); text-decoration: underline; cursor: pointer; }
+.site-announcement details p { display: block; margin-block: 3px 8px; }
+.announcement-controls, .announcement-navigation { display: flex; align-items: center; gap: 4px; flex: none; }
+.announcement-controls button {
+  display: grid; place-items: center; inline-size: 36px; block-size: 36px;
+  padding: 0; border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: var(--notice-accent); font: inherit; font-size: 1.15rem; cursor: pointer;
+}
+.announcement-controls button:hover { background: var(--notice-hover); }
+.site-announcements :is(summary, button):focus-visible { outline: 2px solid var(--notice-accent); outline-offset: 1px; }
+.announcement-navigation span { font-size: .75rem; white-space: nowrap; }
 .announcement-admin-item{padding:20px 0;border-bottom:1px solid var(--border,#6c8074);overflow-wrap:anywhere}
 .announcement-admin-item p{white-space:normal;line-height:1.9}
-.announcement-delete{display:inline-block;margin-inline-start:8px}
-@media(max-width:600px){.site-announcement{padding:16px}.site-announcement p{font-size:.9rem}}
+.announcement-delete,.announcement-status-form{display:inline-block;margin:4px 8px 4px 0}
+@media (max-width: 600px) {
+  .announcement-inner { gap: 6px; }
+  .announcement-navigation span { display: none; }
+  .announcement-controls button { block-size: 44px; }
+}

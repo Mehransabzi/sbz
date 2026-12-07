@@ -39,3 +39,78 @@
 
 /* A fixed mobile bar lives outside the glass header, avoiding nested backdrop compositing. */
 [data-mobile-navigation]{display:contents}.site-header{isolation:isolate;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%)}.main-nav .nav-item:hover{transform:none}.header-inner.wrap{min-width:0}.header-actions{min-width:0}.profile-pill{max-width:170px}.profile-pill>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(min-width:1201px){.header-inner.wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px}.brand strong{max-width:200px;overflow:hidden;text-overflow:ellipsis}.main-nav{width:100%;min-width:0;gap:3px}.main-nav .nav-item{min-width:56px;padding-inline:7px}.header-actions{gap:6px}.header-actions .button{padding-inline:10px;font-size:12px}}@media(min-width:761px) and (max-width:1200px){.header-inner.wrap{display:grid;grid-template-columns:minmax(0,1fr) auto}.main-nav{grid-column:1/-1;grid-row:2}.header-actions{grid-column:2;grid-row:1}}@media(max-width:760px){.site-header{top:auto;backdrop-filter:none;-webkit-backdrop-filter:none;filter:none;transform:none;isolation:auto}.main-nav,.main-nav.open{z-index:70;transition:background .2s,border-color .2s;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);transform:none}.profile-pill{max-width:180px}}
+.header-account-actions { display: contents; }
+.main-nav .nav-item.nav-settings, .profile-mobile-logout { display: none; }
+.header-actions .install-app svg { width: 18px; height: 18px; flex: none; }
+
+@media (max-width: 760px) {
+  .site-header {
+    --mobile-control-surface: #172a23;
+    --mobile-control-accent: #244536;
+    --mobile-control-edge: #416653;
+    --mobile-control-text: #edf8f0;
+    --mobile-control-icon: #a9e9bd;
+  }
+  html[data-theme="light"] .site-header {
+    --mobile-control-surface: #fff;
+    --mobile-control-accent: #e9f5ed;
+    --mobile-control-edge: #c0d9c9;
+    --mobile-control-text: #173a29;
+    --mobile-control-icon: #166341;
+  }
+  .site-header {
+    position: sticky;
+    top: calc(6px + env(safe-area-inset-top));
+    z-index: 55;
+    margin-block: 8px 10px;
+    border-radius: 20px;
+    border-color: var(--mobile-control-edge);
+    background: var(--mobile-control-surface);
+    box-shadow: 0 6px 20px #091a1220;
+  }
+  .site-header .header-inner.wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 60px;
+    padding: 7px 9px;
+    gap: 8px;
+  }
+  .site-header .brand { min-width: 0; min-height: 44px; gap: 6px; }
+  .site-header .brand-logo { width: clamp(42px, 8vw, 66px); height: auto; object-fit: contain; }
+  .site-header .brand > span { min-width: 0; }
+  .site-header .brand strong { font-size: clamp(12px, 2.8vw, 15px); white-space: normal; }
+  .site-header .brand small { font-size: 10px; white-space: normal; }
+  .site-header .header-actions {
+    margin: 0;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .site-header .header-actions .header-account-actions { display: none; }
+  .site-header .header-actions :is(.theme-toggle, .install-app) {
+    min-height: 44px;
+    padding: 5px 10px;
+    gap: 6px;
+    border: 1px solid var(--mobile-control-edge);
+    border-radius: 99px;
+    background: var(--mobile-control-accent);
+    color: var(--mobile-control-text);
+    font-size: 12px;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+  .header-actions .theme-icon { display: inline-flex; }
+  .header-actions :is(.theme-icon, .install-app svg) { color: var(--mobile-control-icon); }
+  .main-nav .nav-item.nav-settings { display: flex; }
+  .profile-identity .profile-mobile-logout { display: block; margin-block-start: 8px; }
+  .profile-mobile-logout .button { min-height: 44px; width: 100%; }
+}
+
+@media (max-width: 430px) {
+  .nav-label-extra, .install-label-extra { display: none; }
+}
+
+@media (max-width: 360px) {
+  .site-header .brand-logo { width: 36px; }
+  .site-header .brand small { display: none; }
+  .site-header .header-actions :is(.theme-toggle, .install-app) { padding-inline: 7px; }
+}

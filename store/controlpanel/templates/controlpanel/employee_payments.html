@@ -1,0 +1,48 @@
+{% extends "controlpanel/base.html" %}
+{% load persian_numbers panel_dates %}
+{% block title %}پرداختی کارکنان{% endblock %}
+{% block heading %}پرداختی کارکنان{% endblock %}
+{% block content %}
+<section class="cp-stats"><article><span>کل پرداختی همه کارکنان</span><strong>{{ total_paid|fa_num }} ریال</strong></article></section>
+<div class="cp-grid">
+  <section class="cp-card">
+    <h2>{% if payment %}ویرایش پرداختی{% else %}ثبت پرداختی{% endif %}</h2>
+    <form class="cp-stacked-form" method="post">
+      {% csrf_token %}{{ payment_form.as_p }}
+      <button class="button button-primary" name="action" value="payment">ذخیره پرداختی</button>
+      {% if payment %}<a class="button button-quiet" href="{% url 'controlpanel:employee-payments' %}">انصراف</a>{% endif %}
+    </form>
+  </section>
+  <section class="cp-card">
+    <h2>کارکنان</h2>
+    {% for employee in employees %}
+      <div class="cp-line"><a href="{% querystring employee=employee.pk page=None %}">{{ employee.name }}<small><bdi>{{ employee.phone|fa_digits }}</bdi></small></a><strong>{{ employee.total_paid|fa_num }} ریال</strong></div>
+    {% empty %}<p>هنوز کارمندی ثبت نشده است.</p>{% endfor %}
+    {% if not payment %}<form class="cp-stacked-form" method="post">
+      <h3>افزودن کارمند</h3>
+      {% csrf_token %}{{ employee_form.as_p }}
+      <button class="button button-quiet" name="action" value="employee">افزودن کارمند</button>
+    </form>{% endif %}
+  </section>
+</div>
+<section class="cp-card">
+  <h2>سوابق پرداخت</h2>
+  <form class="cp-stacked-form" method="get" action="{% url 'controlpanel:employee-payments' %}">
+    {{ filters.as_p }}
+    <button class="button button-quiet">اعمال فیلتر</button>
+    <a class="button button-quiet" href="{% url 'controlpanel:employee-payments' %}">پاک کردن فیلتر</a>
+  </form>
+  <div class="cp-table-wrap"><table>
+    <thead><tr><th>کارمند</th><th>مبلغ (ریال)</th><th>تاریخ</th><th>نوع</th><th>توضیح</th><th>اقدام</th></tr></thead>
+    <tbody>{% for row in page_obj %}
+      <tr><td>{{ row.employee.name }}</td><td>{{ row.amount|fa_num }}</td><td>{{ row.paid_on|jalali }}</td><td>{{ row.get_kind_display }}</td><td>{{ row.note|default:"—" }}</td><td>
+        <a class="button button-quiet" href="{% url 'controlpanel:employee-payment-edit' row.pk %}">ویرایش</a>
+        <form method="post" action="{% url 'controlpanel:employee-payment-delete' row.pk %}" onsubmit="return confirm('این پرداختی حذف شود؟')">
+          {% csrf_token %}<button class="button button-quiet cp-danger">حذف</button>
+        </form>
+      </td></tr>
+    {% empty %}<tr><td colspan="6">پرداختی پیدا نشد.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% include "controlpanel/pagination.html" %}
+</section>
+{% endblock %}

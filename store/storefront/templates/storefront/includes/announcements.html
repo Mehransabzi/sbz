@@ -1,11 +1,36 @@
+{% load static %}
 {% if site_announcements %}
-<section class="wrap site-announcements" aria-label="اطلاعیه‌های فروشگاه">
-  {% for announcement in site_announcements %}
-  <article class="site-announcement">
-    <span class="announcement-label">اطلاعیه فروشگاه</span>
-    <h2>{{ announcement.title }}</h2>
-    <p>{{ announcement.body|linebreaksbr }}</p>
-  </article>
-  {% endfor %}
+<section class="site-announcements" data-announcement-banner aria-label="اطلاعیه‌های فروشگاه" hidden>
+  <div class="announcement-inner wrap">
+    <svg class="announcement-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10v4l13 5V5L3 10Zm5 6 2 5m9-11a2 2 0 0 1 0 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="announcement-content" aria-live="polite">
+      {% for announcement in site_announcements %}
+      <article class="site-announcement" data-announcement-id="{{ announcement.pk|escape }}" hidden>
+        <h2>{{ announcement.title }}</h2>
+        {% if announcement.body|length > 160 %}
+        <details><summary>متن کامل</summary><p>{{ announcement.body|linebreaksbr }}</p></details>
+        {% else %}<p>{{ announcement.body|linebreaksbr }}</p>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    <div class="announcement-controls">
+      <div class="announcement-navigation" data-announcement-navigation hidden>
+        <button type="button" data-announcement-prev aria-label="اطلاعیه قبلی">→</button>
+        <span data-announcement-count aria-hidden="true"></span>
+        <button type="button" data-announcement-next aria-label="اطلاعیه بعدی">←</button>
+      </div>
+      <button type="button" data-announcement-close aria-label="بستن این اطلاعیه">×</button>
+    </div>
+  </div>
 </section>
+<noscript>
+  {% with announcement=site_announcements.0 %}
+  <section class="site-announcements" aria-label="اطلاعیه فروشگاه">
+    <div class="announcement-inner wrap"><article class="site-announcement">
+      <h2>{{ announcement.title }}</h2><p>{{ announcement.body|linebreaksbr }}</p>
+    </article></div>
+  </section>
+  {% endwith %}
+</noscript>
+<script src="{% static 'storefront/js/announcements.js' %}" defer></script>
 {% endif %}

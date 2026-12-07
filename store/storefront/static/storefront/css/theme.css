@@ -362,6 +362,67 @@ body { background: radial-gradient(ellipse at 8% 12%, #a0bddb14 0, transparent 3
 .landing-logo { animation:brand-breathe 5s ease-in-out infinite; }
 .brand-logo { transition:transform .3s, filter .3s; }
 .brand:hover .brand-logo { transform:translateY(-2px) scale(1.04); filter:drop-shadow(0 4px 9px #73cdff66); }
-@keyframes brand-breathe { 0%,100% {transform:translateY(0);filter:drop-shadow(0 5px 10px #77ccff20)} 50% {transform:translateY(-5px);filter:drop-shadow(0 9px 16px #77ccff60)} }
+@keyframes brand-breathe { 0%,100% {transform:translateY(0)} 50% {transform:translateY(-5px)} }
 @media(max-width:760px) {.contact-grid{grid-template-columns:1fr}.shop-contact{scroll-margin-top:20px}}
 @media(prefers-reduced-motion:reduce) {.landing-logo{animation:none}.brand-logo{transition:none}.brand:hover .brand-logo{transform:none}}
+
+/* UI/UX Pro Max: Crisp vector icon sizing and baseline alignments */
+.btn-icon, .link-arrow, .search-icon, .access-icon, .caption-icon, .note-icon, .theme-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+.btn-icon svg { width: 17px; height: 17px; flex: none; stroke-width: 1.9; }
+.link-arrow svg { width: 15px; height: 15px; flex: none; transition: transform .2s ease; }
+.text-link:hover .link-arrow svg, .sidebar-all-link:hover .link-arrow svg { transform: translateX(-3px); }
+.search-icon svg { width: 19px; height: 19px; flex: none; color: var(--cyan, #a0bddb); }
+.access-icon svg, .access-lock svg { width: 19px; height: 19px; flex: none; }
+.note-icon svg { width: 16px; height: 16px; flex: none; vertical-align: -2px; }
+.caption-icon svg { width: 13px; height: 13px; flex: none; }
+.theme-icon svg { width: 18px; height: 18px; flex: none; }
+.sidebar-icon svg { width: 22px; height: 22px; flex: none; }
+.category-side-symbol svg { width: 14px; height: 14px; flex: none; }
+.category-arrow svg { width: 14px; height: 14px; flex: none; }
+.view-switch .btn-icon svg { width: 15px; height: 15px; }
+.menu-toggle svg { width: 20px; height: 20px; flex: none; }
+.floating-cart-arrow svg { width: 18px; height: 18px; flex: none; }
+
+/* Stepper buttons */
+.catalog-stepper { display: inline-flex; align-items: center; border-radius: 12px; background: rgba(160, 189, 219, 0.1); border: 1px solid rgba(160, 189, 219, 0.2); padding: 2px; }
+.catalog-stepper button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; border: 0; background: #e4fd97; color: #022e21; cursor: pointer; transition: transform .15s ease, background .15s ease; touch-action: manipulation; }
+.catalog-stepper button:hover:not(:disabled) { background: #efffb9; transform: scale(1.05); }
+.catalog-stepper button:active:not(:disabled) { transform: scale(0.92); }
+.catalog-stepper button:disabled { opacity: 0.35; cursor: not-allowed; }
+.catalog-stepper button svg { width: 14px; height: 14px; }
+.catalog-stepper span { min-width: 32px; text-align: center; font-weight: 750; font-size: 15px; }
+
+/* Photo placeholder & image presentation */
+.auto-part-svg { width: 56px; height: 56px; color: var(--cyan, #a0bddb); opacity: 0.85; filter: drop-shadow(0 6px 16px rgba(160, 189, 219, 0.2)); }
+.table-part-placeholder svg { width: 22px; height: 22px; color: var(--cyan, #a0bddb); opacity: 0.85; }
+.product-photo img { width: 100%; height: 190px; object-fit: contain; background: #ffffff; border-radius: 12px; padding: 6px; transition: transform .25s ease; }
+.product-card:hover .product-photo img { transform: scale(1.03); }
+
+/* Micro-interaction badge bump */
+@keyframes badge-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+.is-bumped { animation: badge-bump 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+/* Live search status and visual feedback */
+.catalog-tools.is-searching .search-box {
+  border-color: #e4fd97;
+  box-shadow: 0 0 0 3px rgba(228, 253, 151, 0.2);
+}
+.live-search-status {
+  margin: 8px 0;
+  font-size: 12px;
+  color: var(--muted, #a0bdc8);
+  transition: opacity .2s;
+}
+
+/* Button active state feedback */
+.button:active:not(:disabled) { transform: scale(0.97); }
+

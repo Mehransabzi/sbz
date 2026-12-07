@@ -1,8 +1,27 @@
 (() => {
   const toggle = document.querySelector('.cp-menu-toggle');
-  toggle?.addEventListener('click', () => {
-    const open = document.querySelector('.cp-sidebar').classList.toggle('is-open');
+  const sidebar = document.querySelector('.cp-sidebar');
+  const nav = document.querySelector('#cp-nav');
+  if (!toggle || !sidebar) return;
+
+  const isMobile = () => window.matchMedia('(max-width: 860px)').matches;
+  const setOpen = (open) => {
+    sidebar.classList.toggle('is-open', open);
     toggle.setAttribute('aria-expanded', String(open));
+  };
+
+  toggle.addEventListener('click', () => setOpen(!sidebar.classList.contains('is-open')));
+  nav?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => {
+      if (isMobile()) setOpen(false);
+    });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') setOpen(false);
+  });
+  document.addEventListener('click', (event) => {
+    if (!sidebar.classList.contains('is-open') || sidebar.contains(event.target)) return;
+    setOpen(false);
   });
 })();
 

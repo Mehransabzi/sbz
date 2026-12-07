@@ -1,42 +1,53 @@
 {% extends 'storefront/base.html' %}
-{% load persian_numbers cache %}
+{% load persian_numbers static %}
 {% block title %}کاتالوگ قطعات | لوازم یدکی سبزی{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'storefront/css/catalog-search.css' %}?v=category-strip1">{% endblock %}
 {% block content %}{% if prices_hidden %}<div class="wrap"><p class="price-access-banner">قیمت کالاها: تماس بگیرید. ثبت سفارش مشتریان تأییدشده فعال است؛ مبلغ نهایی با تماس فروشگاه تأیید می‌شود.</p></div>{% endif %}
 <section class="catalog-page wrap">
   <header class="catalog-page-heading" data-reveal>
     <div><span class="eyebrow"><span class="status-dot"></span> کاتالوگ فروش عمده</span><h1>قطعات و لوازم یدکی</h1><p>فهرست محصولات همگام‌شده از چرتکه</p></div>
     {% if last_sync %}<span class="sync-badge"><span class="status-dot"></span> آخرین به‌روزرسانی: {{ last_sync.finished_at|date:"Y/m/d H:i" }}</span>{% endif %}
   </header>
-  <div class="catalog-layout">
-    <aside class="catalog-sidebar" data-reveal>
-      <div class="sidebar-heading"><span class="sidebar-icon" aria-hidden="true">☷</span><div><strong>دسته‌بندی‌ها</strong><small>دسته‌های دریافتی از چرتکه</small></div></div>
-      <nav aria-label="دسته‌بندی محصولات">
-        <a class="category-side-link {% if not active_category %}active{% endif %}" href="{% url 'storefront:catalog' %}{% if query %}?q={{ query|urlencode }}{% endif %}"><span class="category-side-symbol" aria-hidden="true">⌂</span><span>همه کالاها</span></a>
-        {% for value, label in categories %}<a class="category-side-link {% if active_category == value %}active{% endif %}" href="?category={{ value|urlencode }}{% if query %}&q={{ query|urlencode }}{% endif %}"><span class="category-side-symbol" aria-hidden="true">◇</span><span>{{ label }}</span><span class="category-arrow" aria-hidden="true">←</span></a>{% empty %}<p class="muted sidebar-empty">هنوز دسته‌ای از چرتکه دریافت نشده است.</p>{% endfor %}
-      </nav>
-      {% if not can_order %}<div class="sidebar-access"><span aria-hidden="true">✦</span><p>{% if prices_hidden %}ثبت سفارش برای مشتریان تأییدشده فعال است.{% else %}قیمت همکاری برای مشتریان تأییدشده نمایش داده می‌شود.{% endif %}</p>{% if user.is_authenticated %}<strong>در انتظار تأیید</strong>{% else %}<a href="{% url 'accounts:register' %}">درخواست حساب عمده</a>{% endif %}</div>{% endif %}
-    </aside>
-
+  <details class="catalog-category-strip" data-catalog-category-strip>
+    <summary>
+      <strong>دسته‌بندی کالاها</strong>
+      <span class="catalog-category-current">{{ active_category|default:"همه کالاها" }}</span>
+      <span class="catalog-category-chevron" aria-hidden="true"></span>
+    </summary>
+    <nav id="catalog-categories" aria-label="دسته‌بندی محصولات">
+      <a class="category-side-link {% if not active_category %}active{% endif %}" {% if not active_category %}aria-current="page"{% endif %} href="{% url 'storefront:catalog' %}{% if query %}?q={{ query|urlencode }}{% endif %}"><span class="category-side-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><span>همه کالاها</span></a>
+      {% for value, label in categories %}<a class="category-side-link {% if active_category == value %}active{% endif %}" {% if active_category == value %}aria-current="page"{% endif %} href="?category={{ value|urlencode }}{% if query %}&q={{ query|urlencode }}{% endif %}"><span class="category-side-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 12l9 10 9-10L12 2Z"/></svg></span><span>{{ label }}</span></a>{% empty %}<p class="muted sidebar-empty">هنوز دسته‌ای از چرتکه دریافت نشده است.</p>{% endfor %}
+    </nav>
+  </details>
+  <form class="catalog-tools catalog-product-search" role="search" aria-labelledby="catalog-search-title" method="get" action="{% url 'storefront:catalog' %}">
+    <h2 id="catalog-search-title">جست‌وجوی محصول</h2>
+    {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+    <div class="catalog-search-field" data-catalog-suggestions="{% url 'storefront:catalog-suggestions' %}">
+      <label class="search-box"><span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></span><input type="search" name="q" value="{{ query }}" maxlength="120" autocomplete="off" placeholder="نام قطعه، توضیح، خودرو یا کد کالا…" aria-label="جست‌وجوی کالا"></label>
+      <div class="catalog-suggestion-popup" hidden>
+        <p data-suggestion-status role="status"></p>
+        <ul id="catalog-suggestion-list" role="listbox" aria-label="پیشنهادهای کالا"></ul>
+      </div>
+    </div>
+    <select name="sort" aria-label="مرتب‌سازی"><option value="featured" {% if sort == 'featured' %}selected{% endif %}>{% if query %}مرتبط‌ترین{% else %}جدیدترین{% endif %}</option>{% if can_view_prices %}<option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>ارزان‌ترین</option><option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>گران‌ترین</option>{% endif %}<option value="name" {% if sort == 'name' %}selected{% endif %}>نام کالا</option></select>
+    <button class="button button-primary" type="submit">جست‌وجو</button>
+  </form>
     <div class="catalog-results" data-view-switch="catalog">
-      {% cache 120 "catalog-results" catalog_cache_version customer_access_tier catalog_cache_key prices_hidden can_order %}
-      <form class="catalog-tools" method="get" action="{% url 'storefront:catalog' %}">
-        {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
-        <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" name="q" value="{{ query }}" placeholder="نام قطعه، توضیح، خودرو یا کد کالا…" aria-label="جست‌وجوی کالا"></label>
-        <select name="sort" aria-label="مرتب‌سازی"><option value="featured" {% if sort == 'featured' %}selected{% endif %}>{% if query %}مرتبط‌ترین{% else %}جدیدترین{% endif %}</option>{% if can_view_prices %}<option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>ارزان‌ترین</option><option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>گران‌ترین</option>{% endif %}<option value="name" {% if sort == 'name' %}selected{% endif %}>نام کالا</option></select>
-        <button class="button button-outline" type="submit">اعمال</button>
-      </form>
 
-      {% if not can_order %}<div class="price-access-banner" data-reveal><span class="access-lock" aria-hidden="true">⌑</span><div><strong>{% if prices_hidden %}برای ثبت سفارش وارد حساب تأییدشده شوید{% else %}دسترسی قیمت ویژهٔ مشتریان تأییدشده است{% endif %}</strong><p>{% if user.is_authenticated %}حساب شما پس از بررسی فروشگاه تأیید می‌شود.{% else %}برای انتخاب کالا و ثبت سفارش، وارد حساب تأییدشده شوید یا درخواست حساب عمده بفرستید.{% endif %}</p></div>{% if user.is_authenticated %}<span class="approval-note">در انتظار تأیید</span>{% else %}<a class="button button-primary" href="{% url 'accounts:login' %}">ورود</a><a class="button button-outline" href="{% url 'accounts:register' %}">ثبت‌نام</a>{% endif %}</div>{% endif %}
+      {% if not can_order %}<div class="price-access-banner" data-reveal><span class="access-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><div><strong>{% if prices_hidden %}برای ثبت سفارش وارد حساب تأییدشده شوید{% else %}دسترسی قیمت ویژهٔ مشتریان تأییدشده است{% endif %}</strong><p>{% if user.is_authenticated %}حساب شما پس از بررسی فروشگاه تأیید می‌شود.{% else %}برای انتخاب کالا و ثبت سفارش، وارد حساب تأییدشده شوید یا درخواست حساب عمده بفرستید.{% endif %}</p></div>{% if user.is_authenticated %}<span class="approval-note">در انتظار تأیید</span>{% else %}<a class="button button-primary" href="{% url 'accounts:login' %}">ورود</a><a class="button button-outline" href="{% url 'accounts:register' %}">ثبت‌نام</a>{% endif %}</div>{% endif %}
 
-      <div class="catalog-results-heading"><h2>{% if active_category %}{{ active_category }}{% else %}همه محصولات{% endif %}</h2><span>{{ page_obj.paginator.count|fa_num }} کالا</span></div>
-      {% if products %}
-        <div class="catalog-view-toolbar"><span class="muted">شیوه نمایش کالاها</span><div class="view-switch" role="group" aria-label="نمایش محصولات"><button type="button" data-view="cards" aria-pressed="true"><span aria-hidden="true">▦</span> کارت‌ها</button><button type="button" data-view="table" aria-pressed="false"><span aria-hidden="true">☷</span> جدولی</button></div></div>
+      <div class="catalog-results-heading"><h2>{% if selected_product != None %}کالای انتخاب‌شده{% elif active_category %}{{ active_category }}{% else %}همه محصولات{% endif %}</h2><span>{% if not catalog_deferred %}{{ page_obj.paginator.count|fa_num }} کالا{% endif %}</span></div>
+      <div data-catalog-loading><div data-catalog-items>
+      {% if catalog_deferred %}
+        <div data-catalog-deferred role="status"><p>در حال دریافت کالاها…</p><a class="button button-outline" href="{% querystring load='full' %}">نمایش مستقیم کالاها</a></div>
+      {% elif products %}
+        <div class="catalog-view-toolbar"><span class="muted">شیوه نمایش کالاها</span><div class="view-switch" role="group" aria-label="نمایش محصولات"><button type="button" data-view="cards" aria-pressed="true"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span> کارت‌ها</button><button type="button" data-view="table" aria-pressed="false"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></span> جدولی</button></div></div>
         <div class="product-grid" data-view-panel="cards">{% for product in products %}{% include 'storefront/partials/product_card.html' with product=product %}{% endfor %}</div>
         <div data-view-panel="table" hidden>{% include 'storefront/partials/product_table.html' %}</div>
         {% if page_obj.paginator.num_pages > 1 %}<nav class="pagination" aria-label="صفحه‌های کاتالوگ">{% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ query|urlencode }}&category={{ active_category|urlencode }}&sort={{ sort }}">صفحه قبل</a>{% endif %}<span>صفحه {{ page_obj.number|fa_num }} از {{ page_obj.paginator.num_pages|fa_num }}</span>{% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ query|urlencode }}&category={{ active_category|urlencode }}&sort={{ sort }}">صفحه بعد</a>{% endif %}</nav>{% endif %}
-      {% else %}<div class="empty-state"><div class="empty-icon" aria-hidden="true">⌕</div><h3>{% if last_sync %}کالایی برای نمایش پیدا نشد{% else %}هنوز محصولی همگام نشده است{% endif %}</h3><p>فیلترها را تغییر دهید یا از مدیر فروشگاه بخواهید محصولات را از چرتکه به‌روزرسانی کند.</p><a class="button button-outline" href="{% url 'storefront:catalog' %}">پاک‌کردن فیلترها</a></div>{% endif %}
-      {% endcache %}
+      {% else %}<div class="empty-state"><div class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><line x1="8" y1="11" x2="14" y2="11"/></svg></div><h3>{% if last_sync %}کالایی برای نمایش پیدا نشد{% else %}هنوز محصولی همگام نشده است{% endif %}</h3><p>فیلترها را تغییر دهید یا از مدیر فروشگاه بخواهید محصولات را از چرتکه به‌روزرسانی کند.</p><a class="button button-outline" href="{% url 'storefront:catalog' %}">پاک‌کردن فیلترها</a></div>{% endif %}
+      </div></div>
     </div>
-  </div>
 </section>
 {% endblock %}
+{% block scripts %}{% include 'storefront/partials/photo_dialog.html' %}{% if user.is_staff %}<script src="{% static 'storefront/js/catalog-photo.js' %}?v=photo3" defer></script>{% endif %}<script src="{% static 'storefront/js/catalog-suggestions.js' %}?v=inline-suggestions1" defer></script>{% endblock %}

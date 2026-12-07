@@ -1,0 +1,27 @@
+{% load persian_numbers %}
+<section class="panel profile-purchases" id="my-purchases" aria-labelledby="my-purchases-heading">
+  <div class="list-heading"><div><span class="eyebrow">سابقهٔ حساب شما</span><h2 id="my-purchases-heading">خریدهای من</h2></div></div>
+  {% if top_purchases %}
+    <p class="muted">این خلاصه بر اساس سفارش‌های تأییدشده یا ارسال‌شده است. تعداد خرید، برآوردی از الگوی مصرف است.</p>
+    <dl class="purchase-metrics">
+      <div><dt>بیشترین تعداد خرید</dt><dd>{{ top_purchases.0.name }} <small>({{ top_purchases.0.quantity|fa_num }} واحد)</small></dd></div>
+      <div><dt>بیشترین تکرار در فاکتورها</dt><dd>{{ most_frequent_purchase.name }} <small>({{ most_frequent_purchase.invoice_count|fa_num }} فاکتور)</small></dd></div>
+      <div><dt>آخرین خرید</dt><dd><time datetime="{{ last_purchase|date:'c' }}">{{ last_purchase|date:'Y/m/d'|fa_digits }}</time></dd></div>
+    </dl>
+    <h3>کالاهای پرخرید</h3>
+    <ol class="purchase-list">
+      {% for item in top_purchases %}<li><span>{{ item.name }}</span><strong>{{ item.quantity|fa_num }} واحد</strong></li>{% endfor %}
+    </ol>
+    <h3>آخرین فاکتورها و اقلام خرید</h3>
+    {% for invoice in recent_purchase_invoices %}
+      <details class="purchase-invoice">
+        <summary>فاکتور <bdi>{{ invoice.order_number }}</bdi> · {{ invoice.created_at|date:'Y/m/d'|fa_digits }}</summary>
+        <ul class="purchase-list">{% for item in invoice.items.all %}<li><span>{{ item.product_name }}</span><strong>{{ item.quantity|fa_num }} واحد</strong></li>{% endfor %}</ul>
+        <a class="button button-quiet" href="{% url 'accounts:profile-order' invoice.order_number %}">جزئیات فاکتور</a>
+      </details>
+    {% endfor %}
+    <div class="purchase-actions"><a class="button button-outline" href="#my-orders">همهٔ سفارش‌ها و فاکتورها</a>{% if can_order %}<a class="button button-quiet" href="{% url 'storefront:smart-bot' %}">تحلیل خرید با ربات</a>{% endif %}</div>
+  {% else %}
+    <p class="muted">هنوز خرید تأییدشده‌ای برای این حساب ثبت نشده است.</p>
+  {% endif %}
+</section>

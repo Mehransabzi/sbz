@@ -13,7 +13,7 @@ class AnnouncementForm(forms.ModelForm):
 class SiteConfigurationForm(forms.ModelForm):
     class Meta:
         model = SiteConfiguration
-        fields = ("hide_prices", "shop_name", "contact_phone", "contact_mobile", "contact_address", "contact_email", "business_hours", "map_url", "intro_video")
+        fields = ("hide_prices", "show_price_notice", "price_notice_text", "shop_name", "contact_phone", "contact_mobile", "contact_address", "contact_email", "business_hours", "map_url", "intro_video")
         labels = {"intro_video": "ویدیوی معرفی فروشگاه"}
         widgets = {"intro_video": forms.ClearableFileInput(attrs={"accept": "video/mp4,video/webm,video/quicktime"})}
 

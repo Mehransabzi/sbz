@@ -7,6 +7,11 @@ db.sqlite3
 release/
 staticfiles/
 media/
+!/store/storefront/static/storefront/media/
+/store/storefront/static/storefront/media/*
+!/store/storefront/static/storefront/media/store-intro-lite.mp4
+!/store/storefront/static/storefront/media/store-intro-poster.jpg
+!/store/storefront/static/storefront/media/brand-logo-240.webp
 tmp/
 __pycache__/
 *.py[cod]

@@ -42,10 +42,10 @@ class Product(models.Model):
 
     @property
     def display_image_url(self):
-        if self.image_url:
-            return self.image_url
         if self.custom_image:
             return self.custom_image.url
+        if self.image_url:
+            return self.image_url
         from django.templatetags.static import static
         return static('storefront/icons/product-placeholder.svg')
 

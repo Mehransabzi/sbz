@@ -6,33 +6,33 @@
   <div class="wrap landing-layout">
     <div class="landing-copy" data-reveal>
       <span class="eyebrow"><span class="status-dot"></span> فروش عمده قطعات خودرو · شوشتر</span>
-      <img class="landing-logo" src="{% static 'storefront/media/brand-logo.png' %}" alt="لوگوی فروشگاه سبزی">
+      <img class="landing-logo" src="{% static 'storefront/media/brand-logo.png' %}" srcset="{% static 'storefront/media/brand-logo-240.webp' %} 240w, {% static 'storefront/media/brand-logo.png' %} 500w" sizes="(max-width: 760px) 175px, 230px" width="500" height="500" fetchpriority="high" alt="لوگوی فروشگاه سبزی">
       <h1>قطعهٔ درست،<br><span>خرید مطمئن و آسان</span></h1>
       <p>به فروشگاه اینترنتی لوازم یدکی سبزی خوش آمدید. قطعات موردنیازتان را در کاتالوگ پیدا کنید؛ قیمت‌های همکاری پس از تأیید حساب شما نمایش داده می‌شوند.</p>
       <div class="hero-actions">
-        <a class="button button-primary button-large" href="{% url 'storefront:catalog' %}"><span aria-hidden="true">▦</span> ورود به کاتالوگ</a>
-        {% if not can_order %}{% if user.is_authenticated %}<span class="approval-note"><span aria-hidden="true">◷</span> حساب شما در انتظار تأیید فروشگاه است</span>{% else %}<a class="button button-outline button-large" href="{% url 'accounts:register' %}"><span aria-hidden="true">✦</span> درخواست حساب عمده</a>{% endif %}{% endif %}
+        <a class="button button-primary button-large" href="{% url 'storefront:catalog' %}"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span> ورود به کاتالوگ</a>
+        {% if not can_order %}{% if user.is_authenticated %}<span class="approval-note"><span class="note-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span> حساب شما در انتظار تأیید فروشگاه است</span>{% else %}<a class="button button-outline button-large" href="{% url 'accounts:register' %}"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span> درخواست حساب عمده</a>{% endif %}{% endif %}
       </div>
       <div class="hero-points"><span>تنوع قطعات خودرو</span><span>دسته‌بندی به‌روز</span><span>ارسال از شوشتر</span></div>
     </div>
 
     <aside class="home-category-sidebar" data-reveal>
-      <div class="sidebar-heading"><span class="sidebar-icon" aria-hidden="true">☷</span><div><strong>دسته‌بندی کالاها</strong><small>انتخاب گروه برای دیدن محصولات</small></div></div>
+      <div class="sidebar-heading"><span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7l10-5Z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></svg></span><div><strong>دسته‌بندی کالاها</strong><small>انتخاب گروه برای دیدن محصولات</small></div></div>
       <nav aria-label="دسته‌بندی محصولات">
         {% for value, label in categories %}
-          <a class="category-side-link" href="{% url 'storefront:catalog' %}?category={{ value|urlencode }}"><span class="category-side-symbol" aria-hidden="true">◇</span><span>{{ label }}</span><span class="category-arrow" aria-hidden="true">←</span></a>
+          <a class="category-side-link" href="{% url 'storefront:catalog' %}?category={{ value|urlencode }}"><span class="category-side-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 12l9 10 9-10L12 2Z"/></svg></span><span>{{ label }}</span><span class="category-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></span></a>
         {% empty %}
           <p class="muted">دسته‌بندی‌ها پس از همگام‌سازی محصولات اینجا نمایش داده می‌شوند.</p>
         {% endfor %}
       </nav>
-      <a class="sidebar-all-link" href="{% url 'storefront:catalog' %}">مشاهده همه گروه‌ها <span aria-hidden="true">←</span></a>
+      <a class="sidebar-all-link" href="{% url 'storefront:catalog' %}">مشاهده همه گروه‌ها <span class="link-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></span></a>
     </aside>
   </div>
 </section>{% endcache %}
 
 <section class="wrap intro-section" data-reveal>
-  <div class="intro-copy"><span class="eyebrow">آشنایی با فروشگاه</span><h2>همراه مطمئن قطعه‌فروشان</h2><p>ویدیوی معرفی فروشگاه را ببینید و برای استعلام قیمت عمده، پس از ساخت حساب و تأیید فروشگاه وارد کاتالوگ شوید.</p><a class="text-link" href="{% url 'storefront:catalog' %}">رفتن به کاتالوگ <span aria-hidden="true">←</span></a></div>
-  <div class="intro-video-frame"><video controls playsinline preload="metadata" poster="{% static 'storefront/media/brand-logo.png' %}" aria-label="ویدیوی معرفی فروشگاه لوازم یدکی سبزی"><source src="{% if site_config and site_config.intro_video %}{{ site_config.intro_video.url }}{% else %}{% static 'storefront/media/store-intro.mp4' %}{% endif %}">مرورگر شما از پخش ویدیو پشتیبانی نمی‌کند.</video><span class="video-caption"><span aria-hidden="true">▶</span> ویدیوی معرفی فروشگاه</span></div>
+  <div class="intro-copy"><span class="eyebrow">آشنایی با فروشگاه</span><h2>همراه مطمئن قطعه‌فروشان</h2><p>ویدیوی معرفی فروشگاه را ببینید و برای استعلام قیمت عمده، پس از ساخت حساب و تأیید فروشگاه وارد کاتالوگ شوید.</p><a class="text-link" href="{% url 'storefront:catalog' %}">رفتن به کاتالوگ <span class="link-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></span></a></div>
+  <div class="intro-video-frame"><video controls playsinline preload="none" width="1280" height="720" poster="{% static 'storefront/media/store-intro-poster.jpg' %}" aria-label="ویدیوی معرفی فروشگاه لوازم یدکی سبزی"><source src="{% if site_config and site_config.intro_video %}{{ site_config.intro_video.url }}{% else %}{% static 'storefront/media/store-intro-lite.mp4' %}{% endif %}">مرورگر شما از پخش ویدیو پشتیبانی نمی‌کند.</video><span class="video-caption"><span class="caption-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg></span> ویدیوی معرفی فروشگاه</span></div>
 </section>
 {% include 'storefront/partials/contact.html' %}
 {% endblock %}

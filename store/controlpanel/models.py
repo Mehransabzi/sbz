@@ -1,8 +1,16 @@
 from django.db import models
+from django.core.validators import MinValueValidator
+
+DEFAULT_PRICE_NOTICE = "قیمت قطعی نیست و ممکن است تغییر کند."
 
 
 class SiteConfiguration(models.Model):
     hide_prices = models.BooleanField("نمایش تماس بگیرید به جای قیمت‌ها", default=False, help_text="قیمت‌ها برای همه پنهان می‌شوند؛ ثبت سفارش مشتریان تأییدشده فعال می‌ماند. با برداشتن تیک، قیمت‌ها دوباره نمایش داده می‌شوند.")
+    show_price_notice = models.BooleanField("نمایش یادداشت زیر قیمت کالا", default=False)
+    price_notice_text = models.CharField(
+        "متن یادداشت قیمت", max_length=200, blank=True, default=DEFAULT_PRICE_NOTICE,
+        help_text="اگر متن را خالی بگذارید، متن پیش‌فرض نمایش داده می‌شود.",
+    )
     intro_video = models.FileField(upload_to="site/videos/", blank=True)
     shop_name = models.CharField(max_length=160, default="لوازم یدکی سبزی", verbose_name="نام فروشگاه")
     contact_phone = models.CharField(max_length=40, blank=True, verbose_name="شماره تماس")
@@ -32,6 +40,10 @@ class SiteConfiguration(models.Model):
 
     def __str__(self):
         return "تنظیمات سایت"
+
+    @property
+    def price_notice(self):
+        return (self.price_notice_text.strip() or DEFAULT_PRICE_NOTICE) if self.show_price_notice else ""
 
     @classmethod
     def current(cls):
@@ -106,3 +118,50 @@ class Announcement(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class OrderAdministration(models.Model):
+    order = models.OneToOneField("orders.Order", on_delete=models.CASCADE, related_name="administration")
+    payment_method = models.CharField("روش پرداخت", max_length=80, blank=True)
+    payment_status = models.CharField("وضعیت پرداخت", max_length=16, blank=True, choices=[
+        ("unpaid", "پرداخت نشده"), ("partial", "پرداخت بخشی"), ("paid", "پرداخت شده"),
+        ("refunded", "برگشت داده شده"),
+    ])
+    shipping_method = models.CharField("روش ارسال", max_length=80, blank=True)
+    tracking_code = models.CharField("کد رهگیری", max_length=100, blank=True)
+
+
+class Employee(models.Model):
+    name = models.CharField("نام و نام خانوادگی", max_length=120)
+    phone = models.CharField("موبایل", max_length=24)
+
+    class Meta:
+        ordering = ("name", "pk")
+
+    def __str__(self):
+        return f"{self.name} · {self.phone}"
+
+
+class EmployeePayment(models.Model):
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="payments", verbose_name="کارمند")
+    amount = models.DecimalField("مبلغ (ریال)", max_digits=18, decimal_places=0, validators=[MinValueValidator(1)])
+    paid_on = models.DateField("تاریخ پرداخت", db_index=True)
+    kind = models.CharField("نوع پرداخت", max_length=12, choices=[
+        ("salary", "حقوق"), ("advance", "مساعده"), ("bonus", "پاداش"), ("other", "سایر"),
+    ])
+    note = models.CharField("توضیح کوتاه", max_length=300, blank=True)
+
+    class Meta:
+        ordering = ("-paid_on", "-pk")
+        constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="employee_payment_positive")]
+
+
+class BaleConfiguration(models.Model):
+    token_encrypted = models.TextField(blank=True, editable=False)
+    chat_id = models.CharField(max_length=32, blank=True)
+
+    def set_token(self, token):
+        self.token_encrypted = SiteConfiguration._encrypt_secret(token)
+
+    def get_token(self):
+        return SiteConfiguration._decrypt_secret(self.token_encrypted)

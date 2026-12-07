@@ -1,0 +1,24 @@
+{% if user.is_staff %}
+<dialog class="catalog-photo-dialog" data-photo-dialog aria-labelledby="photo-dialog-title">
+  <form data-catalog-photo-form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <header><h2 id="photo-dialog-title">عکس محصول</h2><button class="button button-quiet" type="button" data-photo-close aria-label="بستن پنجره عکس">بستن</button></header>
+    <p data-photo-name></p>
+    <p class="muted">از محصول عکس بگیرید یا یک فایل JPG، PNG یا WebP تا ۱۲ مگابایت انتخاب کنید.</p>
+    <div class="catalog-photo-choices">
+      <button class="button button-outline" type="button" data-camera-start>گرفتن عکس با دوربین</button>
+      <label class="button button-outline">انتخاب از فایل‌ها<input type="file" accept="image/jpeg,image/png,image/webp" data-photo-input></label>
+    </div>
+    <section class="catalog-camera" data-camera-panel hidden aria-label="دوربین محصول">
+      <video data-camera-video autoplay playsinline muted aria-label="تصویر زنده دوربین"></video>
+      <div class="catalog-photo-choices">
+        <button class="button button-primary" type="button" data-camera-capture disabled>ثبت عکس</button>
+        <button class="button button-outline" type="button" data-camera-stop>بستن دوربین</button>
+      </div>
+    </section>
+    <img class="catalog-photo-preview" data-photo-preview width="440" height="220" hidden alt="پیش‌نمایش عکس انتخاب‌شده">
+    <p role="status" aria-live="polite" data-photo-status></p>
+    <button class="button button-primary" type="submit" data-photo-save disabled>ذخیره عکس محصول</button>
+  </form>
+</dialog>
+{% endif %}

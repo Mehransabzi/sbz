@@ -30,6 +30,11 @@ class SearchTests(TestCase):
     def test_short_transposed_letters(self):
         self.assertEqual(search_products("نلت ترمز").first(), self.brake)
 
+    def test_brake_pad_search_uses_updated_full_text_index(self):
+        Product.objects.filter(pk=self.brake.pk).update(name="لنت پژو")
+        with patch("store.catalog.search.engine._snapshot", side_effect=AssertionError):
+            self.assertEqual(search_products("لنت ترمز").first(), self.brake)
+
     def test_api_search_and_price_gate(self):
         from store.accounts.models import User
         response = self.client.get("/api/catalog/products/", {"q": "فیلتر رغون"})

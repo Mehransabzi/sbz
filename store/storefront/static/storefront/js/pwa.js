@@ -8,14 +8,19 @@
   const themeLabel = (theme) => {
     const light = theme === 'light';
     if (themeButton) {
-      themeButton.querySelector('span:last-child').textContent = light ? 'حالت تیره' : 'حالت روشن';
-      themeButton.querySelector('[aria-hidden="true"]').textContent = light ? '☾' : '☀';
-      themeButton.setAttribute('aria-label', light ? 'تغییر به حالت تیره' : 'تغییر به حالت روشن');
+      const label = themeButton.querySelector('[data-theme-label]');
+      if (label) label.textContent = light ? 'حالت تاریک' : 'حالت روشن';
+      const icon = themeButton.querySelector('[aria-hidden="true"]');
+      if (icon) {
+        icon.innerHTML = light
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+      }
     }
     if (themeColor) themeColor.content = light ? '#f4f8f5' : '#080f18';
   };
 
-  themeLabel(root.dataset.theme || 'dark');
+  themeLabel(root.dataset.theme || 'light');
   themeButton?.addEventListener('click', () => {
     const theme = root.dataset.theme === 'light' ? 'dark' : 'light';
     root.dataset.theme = theme;
@@ -25,16 +30,19 @@
 
   let installPrompt;
   const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   if (installButton) {
-    installButton.hidden = false;
-    if (window.matchMedia('(display-mode: standalone)').matches) installButton.hidden = true;
+    installButton.hidden = isStandalone();
     installButton.addEventListener('click', async () => {
       if (installPrompt) {
-        installPrompt.prompt();
-        await installPrompt.userChoice;
+        const prompt = installPrompt;
         installPrompt = null;
-        installButton.hidden = true;
-        return;
+        try {
+          await prompt.prompt();
+          const choice = await prompt.userChoice;
+          if (choice.outcome === 'accepted') installButton.hidden = true;
+          return;
+        } catch {}
       }
       const message = isIos
         ? 'در منوی اشتراک‌گذاری مرورگر، گزینه «افزودن به صفحه اصلی» را انتخاب کنید.'
@@ -46,7 +54,7 @@
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     installPrompt = event;
-    if (installButton) installButton.hidden = false;
+    if (installButton) installButton.hidden = isStandalone();
   });
   window.addEventListener('appinstalled', () => {
     installPrompt = null;

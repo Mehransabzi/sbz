@@ -1,0 +1,89 @@
+.cp-orders {
+  --order-border: #66859a;
+  --order-muted: #b6ccda;
+  --order-link: #dcefff;
+  --order-control: #102536;
+  --order-control-text: #edf6ff;
+}
+.cp-body[data-admin-theme="light"] .cp-orders {
+  --order-border: #b7cfc1;
+  --order-muted: #52665b;
+  --order-link: #0d6038;
+  --order-control: #ffffff;
+  --order-control-text: #1b3028;
+}
+.cp-order-code, .cp-order-customer, .cp-order-metrics dd {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.cp-order-muted, .cp-order-metrics dt { color: var(--order-muted); font-size: .9em; }
+.cp-order-customer a { color: var(--order-link); text-decoration: underline; text-underline-offset: .2em; }
+.cp-order-filters, .cp-order-actions, .cp-order-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.cp-order-filters > label { flex: 1 1 10rem; }
+.cp-order-filters > label:first-child { flex-basis: 16rem; }
+.cp-order-filters label, .cp-order-customer, .cp-order-tools, .cp-order-row {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.cp-orders :is(input, select, .button, summary) {
+  min-height: 44px;
+  max-width: 100%;
+}
+.cp-orders :is(input:not([type="hidden"]), select) {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--order-border);
+  border-radius: 10px;
+  background: var(--order-control);
+  color: var(--order-control-text);
+  font: inherit;
+}
+.cp-orders :is(input, select, button, a, summary):focus-visible {
+  outline: 2px solid var(--order-link);
+  outline-offset: 2px;
+}
+.cp-order-list { display: grid; gap: 12px; }
+.cp-order-row {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr) minmax(0, 1.5fr);
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--order-border);
+  border-radius: 12px;
+}
+.cp-order-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.cp-order-metrics dd { margin: .2em 0 0; font-weight: 700; }
+.cp-order-status { align-items: center; }
+.cp-order-status select { flex: 1 1 9rem; width: auto; }
+.cp-order-tools .cp-order-status select { flex-basis: 100%; }
+.cp-order-detail-status select { max-width: 15rem; }
+.cp-order-nav, .cp-order-lookup { margin-bottom: 12px; }
+.cp-order-contact { margin-top: 12px; border-top: 1px solid var(--order-border); }
+.cp-order-contact summary { padding-block: 10px; cursor: pointer; }
+.cp-order-contact dd { white-space: pre-line; }
+.cp-order-tools input[type="number"] { max-width: 9rem; }
+@media (max-width: 1050px) {
+  .cp-order-row { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .cp-order-row .cp-order-metrics { margin-block: 4px; }
+}
+@media (max-width: 540px) {
+  .cp-orders :is(input:not([type="hidden"]), select) { font-size: 16px; }
+  .cp-order-filters > label,
+  .cp-order-filters > label:first-child,
+  .cp-order-detail-status > label,
+  .cp-order-detail-status > select,
+  .cp-order-filters > .button { flex: 1 1 100%; max-width: 100%; }
+  .cp-order-actions > .button { flex: 1 1 8rem; }
+  .cp-order-tools .cp-order-status > .button, .cp-order-detail-status > .button { width: 100%; }
+}

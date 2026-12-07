@@ -1,0 +1,6 @@
+{% if page_obj.previous or page_obj.next %}
+<nav class="cp-pagination" aria-label="صفحه‌بندی">
+  {% if page_obj.previous %}<a href="{% querystring cursor=page_obj.previous page=None %}">صفحه قبل</a>{% endif %}
+  {% if page_obj.next %}<a href="{% querystring cursor=page_obj.next page=None %}">صفحه بعد</a>{% endif %}
+</nav>
+{% endif %}

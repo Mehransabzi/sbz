@@ -1,0 +1,19 @@
+{% extends "controlpanel/base.html" %}
+{% load persian_numbers panel_dates %}
+{% block title %}پرونده مشتری{% endblock %}
+{% block heading %}{{ customer.get_full_name|default:customer.username }}{% endblock %}
+{% block content %}
+<section class="cp-card">
+  <h2>اطلاعات مشتری</h2>
+  <p>موبایل: <bdi>{{ customer.phone|default:"—"|fa_digits }}</bdi></p>
+  <p>نشانی: {{ customer.address|default:"—" }}</p>
+  <p>بدهی ثبت‌شده: <strong>{{ customer.debt|default_if_none:0|fa_num }} ریال</strong>{% if customer.debt_updated_at %} · آخرین ثبت: {{ customer.debt_updated_at|jalali }}{% endif %}</p>
+  <a class="button button-quiet" href="{% url 'controlpanel:customer-debt' customer.pk %}">ویرایش بدهی</a>
+  <a class="button button-quiet" href="{% url 'controlpanel:customers' %}">بازگشت به مشتریان</a>
+</section>
+<section class="cp-card">
+  <h2>سفارش‌های قبلی</h2>
+  {% include "controlpanel/order_summary_table.html" with orders=page_obj %}
+  {% include "controlpanel/pagination.html" %}
+</section>
+{% endblock %}

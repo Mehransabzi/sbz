@@ -150,7 +150,9 @@ class CustomerChatView(APIView):
             maintenance = True
         conversation.messages.create(role="assistant", content=answer[:12000])
         conversation.save(update_fields=["updated_at"])
-        return Response({"reply": answer, "cached": cached, "maintenance": maintenance, "service_error": service_error})
+        response = Response({"reply": answer, "cached": cached, "maintenance": maintenance, "service_error": service_error})
+        response["Cache-Control"] = "private, no-store"
+        return response
 
 
 class NewCustomerConversationView(APIView):

@@ -1,0 +1,12 @@
+{% load persian_numbers panel_dates %}
+<div class="cp-table-wrap"><table>
+  <thead><tr><th>کد سفارش</th><th>مشتری</th><th>تاریخ ثبت</th><th>وضعیت</th><th>مبلغ (ریال)</th></tr></thead>
+  <tbody>{% for order in orders %}
+    <tr>
+      <td><a href="{% url 'controlpanel:order-detail' order.pk %}"><bdi>{{ order.order_number }}</bdi></a></td>
+      <td>{{ order.customer_name }}</td><td><bdi>{{ order.created_at|jalali }}</bdi></td>
+      <td><span class="cp-status cp-status--{{ order.status }}">{{ order.get_status_display }}</span></td>
+      <td><strong>{{ order.total|floatformat:"-2u"|fa_num }}</strong></td>
+    </tr>
+  {% empty %}<tr><td colspan="5">سفارشی ثبت نشده است.</td></tr>{% endfor %}</tbody>
+</table></div>

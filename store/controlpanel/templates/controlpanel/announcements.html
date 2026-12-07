@@ -4,7 +4,7 @@
 {% block content %}
 <section class="cp-card">
   <h2>{% if editing %}ویرایش اطلاعیه{% else %}اطلاعیه جدید{% endif %}</h2>
-  <p>اطلاعیه‌های فعال در بالای صفحات فروشگاه نمایش داده می‌شوند.</p>
+  <p>اطلاعیه‌های فعال یکی‌یکی در بالای صفحات فروشگاه نمایش داده می‌شوند. برای تغییر عنوان یا متن، «ویرایش متن» را بزنید.</p>
   <form method="post" class="account-form">
     {% csrf_token %}{{ form.non_field_errors }}
     {% for field in form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{% if field.errors %}<small class="field-error">{{ field.errors|join:', ' }}</small>{% endif %}</label>{% endfor %}
@@ -17,7 +17,11 @@
   <article class="announcement-admin-item">
     <h3>{{ item.title }}</h3><p>{{ item.body|linebreaksbr }}</p>
     <p>{% if item.is_active %}وضعیت: منتشرشده{% else %}وضعیت: غیرفعال{% endif %}</p>
-    <a class="button button-quiet" href="{% url 'controlpanel:announcement-edit' item.pk %}">ویرایش</a>
+    <a class="button button-quiet" href="{% url 'controlpanel:announcement-edit' item.pk %}">ویرایش متن</a>
+    <form method="post" action="{% url 'controlpanel:announcement-status' item.pk %}" class="announcement-status-form">
+      {% csrf_token %}
+      <button class="button button-quiet" type="submit" name="active" value="{{ item.is_active|yesno:'0,1' }}">{% if item.is_active %}غیرفعال کردن{% else %}فعال کردن{% endif %}</button>
+    </form>
     <form method="post" action="{% url 'controlpanel:announcement-delete' item.pk %}" class="announcement-delete" onsubmit="return confirm('این اطلاعیه حذف شود؟')">
       {% csrf_token %}<button class="button button-quiet" type="submit">حذف اطلاعیه</button>
     </form>

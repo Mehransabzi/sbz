@@ -4,9 +4,11 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView, PasswordChangeView
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from store.orders.models import Order
+from store.orders.purchases import purchase_orders, purchase_summary
 from .forms import MobileAuthenticationForm, RegistrationForm
 
 
@@ -46,11 +48,19 @@ def password_change_done(request):
 
 
 @login_required
+@never_cache
 def profile(request):
     orders = Order.objects.filter(user=request.user).prefetch_related("items")
     paginator = Paginator(orders, 12)
     page_obj = paginator.get_page(request.GET.get("page"))
-    return render(request, "accounts/profile.html", {"orders": page_obj.object_list, "order_count": paginator.count, "page_obj": page_obj})
+    purchases = purchase_summary(request.user)
+    return render(request, "accounts/profile.html", {
+        "orders": page_obj.object_list, "order_count": paginator.count, "page_obj": page_obj,
+        "top_purchases": purchases[:5],
+        "most_frequent_purchase": max(purchases, key=lambda item: item["invoice_count"], default=None),
+        "last_purchase": max((item["last_purchase"] for item in purchases), default=None),
+        "recent_purchase_invoices": purchase_orders(request.user).prefetch_related("items")[:3],
+    })
 
 
 @login_required

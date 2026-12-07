@@ -1,47 +1,61 @@
-{% load static %}
+{% load static seo_tags %}
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080f18">
+  <meta name="theme-color" content="#f4f8f5">
+  <script>try{document.cookie='sabzi-progressive=1; Path=/; SameSite=Lax'}catch{}</script>
+  <script>try{if(localStorage.getItem('sabzi-theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
   <link rel="manifest" href="{% url 'app-manifest' %}">
   <link rel="canonical" href="{{ canonical_url }}">
-  <meta name="description" content="پخش عمده قطعات خودرو سبزی در شوشتر؛ مشاهده کاتالوگ و ثبت سفارش برای مشتریان همکار.">
+  <meta name="description" content="{{ meta_description|default:default_meta_description }}">
+  <meta property="og:type" content="{{ og_type|default:'website' }}">
+  <meta property="og:title" content="{{ og_title|default:default_og_title }}">
+  <meta property="og:description" content="{{ meta_description|default:default_meta_description }}">
+  <meta property="og:image" content="{{ og_image|default:default_og_image }}">
+  <meta property="og:url" content="{{ canonical_url }}">
   <link rel="preload" href="{% static 'storefront/fonts/Vazirmatn-wght.woff2' %}" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="{% static 'storefront/css/site-bundle.min.css' %}?v=20261102-notfound1">
-  <script>try{document.documentElement.dataset.theme=localStorage.getItem('sabzi-theme')==='light'?'light':'dark'}catch{document.documentElement.dataset.theme='dark'}</script>
+  {% include 'storefront/includes/critical_css.html' %}
+  <link rel="stylesheet" href="{% static 'storefront/css/site-bundle.min.css' %}?v=perf1">
+  {% if request.resolver_match.app_name == 'support' %}<link rel="stylesheet" href="{% static 'support/support.css' %}">{% endif %}
+  {% include 'includes/navigation_loading.html' %}
   <title>{% block title %}پخش عمده لوازم یدکی سبزی | شوشتر{% endblock %}</title>
   {% block head %}{% endblock %}
+  {% if structured_data %}{% json_ld structured_data %}{% endif %}
   {% include 'includes/favicon.html' %}
 </head>
-<body data-can-order="{{ can_order|yesno:'true,false' }}" data-prices-hidden="{{ prices_hidden|yesno:'true,false' }}" data-cart-products-url="{% url 'cart-products' %}">
+<body data-public-prefetch="{{ user.is_anonymous|yesno:'true,false' }}" data-can-order="{{ can_order|yesno:'true,false' }}" data-prices-hidden="{{ prices_hidden|yesno:'true,false' }}" data-cart-products-url="{% url 'cart-products' %}">
+  {% include 'storefront/includes/announcements.html' %}
   <header class="site-header">
     <div class="header-inner wrap">
       <a class="brand" href="{% url 'storefront:home' %}" aria-label="صفحه اصلی فروشگاه سبزی">
-        <img class="brand-logo" src="{% static 'storefront/media/brand-logo.png' %}" alt="لوگوی سبزی">
+        <img class="brand-logo" width="500" height="500" src="{% static 'storefront/media/brand-logo.png' %}" alt="لوگوی سبزی">
         <span><strong>لوازم یدکی سبزی</strong><small>پخش عمده · شوشتر</small></span>
       </a>
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav">منو</button>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg><span>منو</span></button>
       <nav class="main-nav" id="main-nav" aria-label="ناوبری اصلی">
         <a class="nav-item" href="{% url 'storefront:home' %}"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><span>خانه</span></a>
         <a class="nav-item" href="{% url 'storefront:catalog' %}"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span>کاتالوگ</span></a>
         <a class="nav-item nav-secondary" href="{% url 'storefront:home' %}#contact"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H4a1 1 0 0 0-1 1c0 9 8 17 17 17a1 1 0 0 0 1-1v-4l-5-2-2 3a15 15 0 0 1-7-7l3-2z"/></svg></span><span>تماس</span></a>
         {% if user.is_authenticated %}<a class="nav-item" href="{% url 'accounts:profile' %}"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span>پروفایل</span></a>{% else %}<a class="nav-item" href="{% url 'accounts:login' %}"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h6v18h-6M3 12h12m-5-5 5 5-5 5"/></svg></span><span>ورود</span></a>{% endif %}
-        {% if can_order %}<a class="nav-item" href="{% url 'storefront:smart-bot' %}"><span class="nav-glyph" aria-hidden="true">✦</span><span>ربات هوشمند</span></a>{% endif %}
+        <a class="nav-item" href="{% url 'support:customer' %}" aria-label="گفتگو با پشتیبانی فروشگاه"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 16 0v7h-4v-7h4M4 12v7h4v-7H4m16 7c0 3-4 3-8 3"/></svg></span><span>پشتیبانی</span></a>
         {% if can_order %}<a class="nav-item nav-cart-item" href="{% url 'storefront:checkout' %}"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2l3 13h11l3-9H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg></span><span>سبد <b class="cart-count">۰</b></span></a>{% endif %}
+        {% if user.is_staff %}<a class="nav-item nav-settings" href="{% url 'controlpanel:dashboard' %}" aria-label="تنظیمات، پنل مدیریت"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg></span><span>تنظیمات</span></a>{% endif %}
       </nav>
       <div class="header-actions">
-        <button class="button button-quiet theme-toggle" type="button" data-theme-toggle aria-label="تغییر به حالت روشن"><span aria-hidden="true">☀</span><span>حالت روشن</span></button>
-        <button class="button button-quiet install-app" type="button" data-install-app hidden>نصب برنامه</button>
-        {% if user.is_staff %}<a class="button button-quiet" href="{% url 'controlpanel:dashboard' %}">پنل مدیریت</a>{% endif %}
+        <button class="button button-quiet theme-toggle" type="button" data-theme-toggle><span class="theme-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span><span data-theme-label>حالت تاریک</span></button>
+        <button class="button button-quiet install-app" type="button" data-install-app aria-label="نصب برنامه" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>نصب<span class="install-label-extra"> برنامه</span></span></button>
+        <div class="header-account-actions">
         {% if user.is_authenticated %}
-          <a class="profile-pill" href="{% url 'accounts:profile' %}" aria-label="رفتن به پروفایل {{ user.get_full_name|default:user.username }}"><span class="profile-pill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span>{{ user.get_full_name|default:user.username }}</span><small>پروفایل من</small></a>
+          <a class="profile-pill" href="{% url 'accounts:profile' %}" aria-label="پروفایل من، {{ user.get_full_name|default:user.username }}"><span class="profile-pill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span>{{ user.get_full_name|default:user.username }}</span><small>پروفایل من</small></a>
+          {% if user.is_staff %}<a class="button button-quiet" href="{% url 'controlpanel:dashboard' %}">پنل مدیریت</a>{% endif %}
           <form action="{% url 'accounts:logout' %}" method="post" class="logout-form">{% csrf_token %}<button class="button button-quiet" type="submit">خروج</button></form>
         {% else %}
           <a class="button button-quiet" href="{% url 'accounts:login' %}">ورود</a>
           <a class="button button-primary" href="{% url 'accounts:register' %}">ثبت‌نام</a>
         {% endif %}
+        </div>
       </div>
     </div>
   </header>
@@ -49,17 +63,16 @@
   <div data-mobile-navigation></div>
   <main id="main-content">
     {% if messages %}<div class="wrap site-messages">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
-    {% include 'storefront/includes/announcements.html' %}
     {% block content %}{% endblock %}
   </main>
 
-  {% if can_order %}<a class="floating-cart" href="{% url 'storefront:checkout' %}" hidden aria-label="مشاهده سبد خرید"><span class="floating-cart-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2l3 13h11l3-9H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg></span><span class="floating-cart-label">سبد خرید <small><b class="floating-cart-count">۰</b> قلم</small></span><strong class="floating-cart-total">{% if prices_hidden %}تماس بگیرید{% else %}۰ ریال{% endif %}</strong><span class="floating-cart-arrow" aria-hidden="true">←</span></a>{% endif %}
+  {% if can_order %}<a class="floating-cart" href="{% url 'storefront:checkout' %}" hidden aria-label="مشاهده سبد خرید"><span class="floating-cart-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2l3 13h11l3-9H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg></span><span class="floating-cart-label">سبد خرید <small><b class="floating-cart-count">۰</b> قلم</small></span><strong class="floating-cart-total">{% if prices_hidden %}تماس بگیرید{% else %}۰ ریال{% endif %}</strong><span class="floating-cart-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></span></a>{% endif %}
 
   <footer class="site-footer">
     <div class="wrap footer-grid">
       <div id="about">
         <a class="brand footer-brand" href="{% url 'storefront:home' %}">
-          <img class="brand-logo" src="{% static 'storefront/media/brand-logo.png' %}" alt="لوگوی سبزی">
+          <img class="brand-logo" width="500" height="500" src="{% static 'storefront/media/brand-logo.png' %}" alt="لوگوی سبزی">
           <span><strong>لوازم یدکی سبزی</strong><small>قطعات خودرو با قیمت پخش</small></span>
         </a>
         <p>فروشگاه عمده‌فروشی قطعات خودرو در شوشتر؛ همراه شما در انتخاب و سفارش لوازم یدکی.</p>
@@ -70,10 +83,9 @@
     <div class="wrap footer-bottom">© لوازم یدکی سبزی · قیمت و موجودی ممکن است با تغییر انبار به‌روزرسانی شود.</div>
   </footer>
 
-  <a class="support-fab" href="{% url 'support:customer' %}" aria-label="گفتگو با پشتیبانی فروشگاه"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12a8 8 0 0 1 16 0v7h-4v-7h4M4 12v7h4v-7H4m16 7c0 3-4 3-8 3"/></svg><span>پشتیبانی</span></a>
   <div class="toast-region" aria-live="polite" aria-atomic="true"></div>
-  <script src="{% static 'storefront/js/site.js' %}?v=20261102-price-mode1" defer></script>
-  <script src="{% static 'storefront/js/pwa.js' %}?v=20261022-2" defer></script>
+  <script src="{% static 'storefront/js/site.js' %}?v=perf1" defer></script>
+  <script src="{% static 'storefront/js/pwa.js' %}?v=mobile-header1" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

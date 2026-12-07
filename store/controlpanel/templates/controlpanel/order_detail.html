@@ -1,1 +1,116 @@
-{% extends 'controlpanel/base.html' %}{% load persian_numbers %}{% block title %}جزئیات سفارش{% endblock %}{% block heading %}جزئیات سفارش {{ order.order_number }}{% endblock %}{% block content %}<section class="cp-grid"><article class="cp-card"><h2>اطلاعات مشتری و ارسال</h2><div class="cp-line"><span>مشتری</span><b>{{ order.customer_name }}</b></div><div class="cp-line"><span>فروشگاه / شرکت</span><b>{{ order.company_name|default:'—' }}</b></div><div class="cp-line"><span>تلفن</span><b dir="ltr">{{ order.phone }}</b></div><div class="cp-line"><span>استان و شهر</span><b>{{ order.province }}، {{ order.city }}</b></div><div class="cp-line"><span>نشانی</span><b>{{ order.address }}</b></div><div class="cp-line"><span>یادداشت</span><b>{{ order.note|default:'—' }}</b></div><div class="cp-line"><span>تاریخ سفارش</span><b>{{ order.created_at|date:'Y/m/d H:i'|fa_num }}</b></div><form class="cp-stock-form" method="post" action="{% url 'controlpanel:order-status' order.id %}">{% csrf_token %}<select name="status">{% for value,label in statuses %}<option value="{{ value }}" {% if order.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="cp-action">ذخیره وضعیت</button></form></article><article class="cp-card"><h2>اقلام سفارش</h2><div class="cp-table-wrap"><table><thead><tr><th>کالا</th><th>کد چرتکه</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th></tr></thead><tbody>{% for item in items %}<tr><td>{{ item.product_name }}</td><td>{{ item.chortke_code }}</td><td>{{ item.quantity|fa_num }}</td><td>{{ item.unit_price|floatformat:0|fa_num }} ریال</td><td>{{ item.line_total|floatformat:0|fa_num }} ریال</td></tr>{% empty %}<tr><td colspan="5">ردیفی برای این سفارش ثبت نشده است.</td></tr>{% endfor %}</tbody></table></div><p class="cp-hint">جمع سفارش: {{ order.total|floatformat:0|fa_num }} ریال</p><a href="{% url 'controlpanel:orders' %}">بازگشت به سفارش‌ها ←</a></article></section>{% endblock %}
+{% extends 'controlpanel/base.html' %}
+{% load static persian_numbers l10n panel_dates %}
+{% block title %}جزئیات سفارش{% endblock %}
+{% block heading %}جزئیات سفارش <bdi class="cp-order-code">{{ order.order_number }}</bdi>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'controlpanel/orders.css' %}">{% endblock %}
+{% block content %}
+<div class="cp-orders">
+  <div class="cp-order-actions cp-order-nav">
+    <a class="button button-quiet" href="{% url 'controlpanel:orders' %}">بازگشت به سفارش‌ها</a>
+    <a class="button button-quiet" href="{% url 'controlpanel:order-invoice' order.pk %}">دریافت فاکتور</a>
+  </div>
+  <section class="cp-card">
+    <h2>خلاصه سفارش</h2>
+    <dl class="cp-order-metrics">
+      <div><dt>مشتری</dt><dd>{{ order.customer_name }}</dd></div>
+      <div><dt>تاریخ ثبت</dt><dd><bdi>{{ order.created_at|jalali }}</bdi></dd></div>
+      <div><dt>مبلغ کل (ریال)</dt><dd>{{ order.total|floatformat:"-2u"|fa_num }}</dd></div>
+    </dl>
+    <form class="cp-order-status cp-order-detail-status" action="{% url 'controlpanel:order-status' order.pk %}" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="return_to" value="detail">
+      <label for="order-status">وضعیت سفارش</label>
+      <select id="order-status" name="status">
+        {% for value, label in statuses %}<option value="{{ value }}"{% if order.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="button button-primary" type="submit">ذخیره وضعیت</button>
+    </form>
+    <details class="cp-order-contact">
+      <summary>اطلاعات مشتری و ارسال</summary>
+      <dl class="cp-order-metrics">
+        <div><dt>فروشگاه / شرکت</dt><dd>{{ order.company_name|default:'—' }}</dd></div>
+        <div><dt>تلفن</dt><dd><bdi>{{ order.phone|fa_digits }}</bdi></dd></div>
+        <div><dt>استان و شهر</dt><dd>{% if order.province and order.city %}{{ order.province }}، {{ order.city }}{% else %}{{ order.province|default:order.city|default:'—' }}{% endif %}</dd></div>
+        <div><dt>نشانی</dt><dd>{{ order.address|default:'—' }}</dd></div>
+        <div><dt>یادداشت</dt><dd>{{ order.note|default:'—' }}</dd></div>
+      </dl>
+    </details>
+  </section>
+  <section class="cp-card" id="order-administration">
+    <h2>پرداخت و ارسال</h2>
+    <dl class="cp-order-metrics">
+      <div><dt>روش پرداخت</dt><dd>{{ administration.payment_method|default:"—" }}</dd></div>
+      <div><dt>وضعیت پرداخت</dt><dd>{{ administration.get_payment_status_display|default:"—" }}</dd></div>
+      <div><dt>روش ارسال</dt><dd>{{ administration.shipping_method|default:"—" }}</dd></div>
+      <div><dt>کد رهگیری</dt><dd><bdi>{{ administration.tracking_code|default:"—" }}</bdi></dd></div>
+    </dl>
+    <details {% if administration_form.errors %}open{% endif %}>
+      <summary>ویرایش اطلاعات پرداخت، ارسال و شهر</summary>
+      <form class="cp-stacked-form" method="post">
+        {% csrf_token %}{{ administration_form.as_p }}
+        <button class="button button-primary" name="action" value="administration">ذخیره اطلاعات</button>
+      </form>
+    </details>
+  </section>
+  <section class="cp-card" id="order-items">
+    <h2>اقلام سفارش</h2>
+    <p><strong>جمع سفارش: {{ order.total|floatformat:"-2u"|fa_num }} ریال</strong></p>
+    <p class="cp-order-muted">مبلغ هر ردیف و جمع سفارش بعد از ذخیره محاسبه می‌شود.</p>
+    <div class="cp-order-list">
+      {% for item in items %}
+        <article class="cp-order-row cp-order-item" aria-labelledby="item-{{ item.pk }}">
+          <div class="cp-order-customer">
+            <strong id="item-{{ item.pk }}">{{ item.product_name }}</strong>
+            <span class="cp-order-muted">کد چرتکه: <bdi>{{ item.chortke_code }}</bdi></span>
+          </div>
+          <dl class="cp-order-metrics">
+            <div><dt>قیمت واحد (ریال)</dt><dd>{{ item.unit_price|floatformat:"-2u"|fa_num }}</dd></div>
+            <div><dt>مبلغ ردیف (ریال)</dt><dd>{{ item.line_total|floatformat:"-2u"|fa_num }}</dd></div>
+          </dl>
+          <form class="cp-order-tools" action="{% url 'controlpanel:order-detail' order.pk %}" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="target" value="{{ item.pk }}">
+            <label for="quantity-{{ item.pk }}">تعداد</label>
+            <input id="quantity-{{ item.pk }}" name="quantity" type="number" min="1" max="999" step="1" inputmode="numeric" value="{{ item.quantity|unlocalize }}" required>
+            <div class="cp-order-actions">
+              <button class="button button-quiet" name="action" value="update" type="submit">ذخیره تعداد</button>
+              <button class="button button-quiet cp-danger" name="action" value="remove" type="submit" formnovalidate>حذف قلم</button>
+            </div>
+          </form>
+        </article>
+      {% empty %}<p class="cp-empty">این سفارش در حال حاضر هیچ قلمی ندارد.</p>{% endfor %}
+    </div>
+  </section>
+  <section class="cp-card" id="add-product">
+    <h2>افزودن کالا</h2>
+    <form class="cp-order-filters cp-order-lookup" method="get" action="#add-product" role="search" aria-label="جست‌وجوی کالا برای سفارش">
+      <label>نام، کد یا بارکد کالا
+        <input type="search" name="product_q" value="{{ product_query }}" maxlength="100" required>
+      </label>
+      <button class="button button-quiet" type="submit">پیدا کردن کالا</button>
+    </form>
+    {% if product_page %}
+      <form class="cp-order-filters cp-order-add" action="{% url 'controlpanel:order-detail' order.pk %}" method="post">
+        {% csrf_token %}
+        <label>کالای مورد نظر
+          <select name="target" required>
+            <option value="">انتخاب کنید</option>
+            {% for product in product_page %}<option value="{{ product.pk }}">{{ product.name }} · {{ product.display_code }} · {{ product.sale_price|floatformat:"-2u"|fa_num }} ریال</option>{% endfor %}
+          </select>
+        </label>
+        <label>تعداد
+          <input name="quantity" type="number" min="1" max="999" step="1" inputmode="numeric" value="1" required>
+        </label>
+        <button class="button button-primary" name="action" value="add" type="submit">افزودن به سفارش</button>
+      </form>
+      {% if product_page.has_other_pages %}
+        <nav class="cp-pagination" aria-label="صفحه‌های نتایج کالا">
+          {% if product_page.has_previous %}<a href="{% querystring product_page=product_page.previous_page_number %}#add-product">نتایج قبلی</a>{% endif %}
+          <span>صفحه {{ product_page.number|fa_num }} از {{ product_page.paginator.num_pages|fa_num }}</span>
+          {% if product_page.has_next %}<a href="{% querystring product_page=product_page.next_page_number %}#add-product">نتایج بعدی</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% elif product_query %}<p class="cp-empty">کالای فعالی با این نام یا کد پیدا نشد.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

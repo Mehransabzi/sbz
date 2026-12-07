@@ -22,6 +22,7 @@
           <span class="ai-welcome-mark">{% include 'ai/partials/icon.html' with name='sparkles' %}</span><span class="ai-eyebrow">یک سؤال، شروع یک گفت‌وگو</span>
           <h2>سلام{% if user.first_name %} {{ user.first_name }}{% endif %}، چطور کمکتان کنم؟</h2><p>قیمت و محصولات مشابه را پیدا کنید، سفارش‌ها را پیگیری کنید یا از حساب خودتان بپرسید.</p>
           <div class="ai-prompt-grid" aria-label="پیشنهاد برای شروع">
+            <button type="button" class="ai-prompt" data-chat-prompt="سابقه خرید من را تحلیل کن: چه کالاهایی را بیشتر خریده‌ام و الان کدام کالاها را برای خرید مجدد بررسی کنم؟">{% include 'ai/partials/icon.html' with name='sparkles' %}<span>تحلیل خریدهای من</span>{% include 'ai/partials/icon.html' with name='arrow' %}</button>
             <button type="button" class="ai-prompt" data-chat-prompt="قیمت فیلتر روغن و محصولات مشابه را بگو.">{% include 'ai/partials/icon.html' with name='search' %}<span>قیمت و محصولات مشابه</span>{% include 'ai/partials/icon.html' with name='arrow' %}</button>
             <button type="button" class="ai-prompt" data-chat-prompt="وضعیت سفارش‌های اخیر من چیست؟">{% include 'ai/partials/icon.html' with name='cart' %}<span>پیگیری سفارش‌های من</span>{% include 'ai/partials/icon.html' with name='arrow' %}</button>
             <button type="button" class="ai-prompt" data-chat-prompt="مانده بدهی حساب من چقدر است؟">{% include 'ai/partials/icon.html' with name='file' %}<span>مانده حساب من</span>{% include 'ai/partials/icon.html' with name='arrow' %}</button>

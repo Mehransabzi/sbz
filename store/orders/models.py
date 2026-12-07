@@ -1,5 +1,10 @@
+from secrets import choice
+
 from django.conf import settings
-from django.db import models
+from django.db import IntegrityError, models, transaction
+
+
+ORDER_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 
 
 class Order(models.Model):
@@ -30,6 +35,18 @@ class Order(models.Model):
 
     def __str__(self):
         return f"{self.order_number} · {self.customer_name}"
+
+    @classmethod
+    def create_with_short_number(cls, **fields):
+        for _ in range(5):
+            number = "SBZ-" + "".join(choice(ORDER_CODE_ALPHABET) for _ in range(8))
+            try:
+                with transaction.atomic():
+                    return cls.objects.create(order_number=number, **fields)
+            except IntegrityError:
+                if not cls.objects.filter(order_number=number).exists():
+                    raise
+        raise IntegrityError("Could not allocate a unique order number")
 
 
 class OrderItem(models.Model):

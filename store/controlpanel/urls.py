@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import management_views, views
 from store.support import views as support_views
 
 app_name = "controlpanel"
@@ -9,6 +9,7 @@ urlpatterns = [
     path("settings/secrets/<str:provider>/", views.reveal_integration_secret, name="integration-secret"),
     path("announcements/", views.announcements, name="announcements"),
     path("announcements/<int:announcement_id>/edit/", views.announcements, name="announcement-edit"),
+    path("announcements/<int:announcement_id>/status/", views.announcement_status, name="announcement-status"),
     path("announcements/<int:announcement_id>/delete/", views.delete_announcement, name="announcement-delete"),
     path("products/<int:product_id>/image/", views.product_image, name="product-image"),
     path("api/products/<int:product_id>/image/", views.product_image_api, name="product-image-api"),
@@ -26,6 +27,11 @@ urlpatterns = [
     path("customers/<int:profile_id>/debt/", views.customer_debt, name="customer-debt"),
     path("", views.dashboard, name="dashboard"),
     path("customers/", views.customers, name="customers"),
+    path("customers/<int:profile_id>/", views.customer_detail, name="customer-detail"),
+    path("employees/payments/", management_views.employee_payments, name="employee-payments"),
+    path("employees/payments/<int:payment_id>/edit/", management_views.employee_payments, name="employee-payment-edit"),
+    path("employees/payments/<int:payment_id>/delete/", management_views.delete_employee_payment, name="employee-payment-delete"),
+    path("settings/bale/", management_views.bale_settings, name="bale-settings"),
     path("products/", views.products, name="products"),
     path("products/<int:product_id>/visibility/", views.toggle_product_visibility, name="product-visibility"),
     path("orders/", views.orders, name="orders"), path("orders/<int:order_id>/invoice/", views.order_invoice, name="order-invoice"), path("orders/<int:order_id>/", views.order_detail, name="order-detail"),
